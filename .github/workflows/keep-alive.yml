@@ -1,0 +1,31 @@
+# Supabase Free 플랜은 1주간 요청이 없으면 프로젝트를 정지시킨다.
+# 매일 한 번 실제 조회를 보내 정지를 막고, 동시에 생존 확인까지 겸한다.
+# 실패하면 GitHub 이 저장소 소유자에게 메일을 보낸다 → 그게 "서버가 안 돌아간다"는 신호다.
+name: keep-alive
+
+on:
+  schedule:
+    - cron: '20 21 * * *'      # UTC 21:20 = KST 06:20 매일
+  workflow_dispatch:            # 수동 실행 버튼
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Supabase 조회 (정지 방지 + 생존 확인)
+        env:
+          # 둘 다 index.html 에 이미 공개돼 있는 값이다. 비밀이 아니다.
+          URL: https://ybfwnmgnledlumppfjbh.supabase.co
+          KEY: sb_publishable_GNOsPyq2DHBY7gIYGs_hLQ_eeauXxG7
+        run: |
+          code=$(curl -sS -o /tmp/body -w '%{http_code}' --max-time 25 \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            "$URL/rest/v1/classes?select=id&limit=1") || code=000
+          echo "http=$code"
+          head -c 300 /tmp/body; echo
+          if [ "$code" != "200" ]; then
+            echo "::error::Supabase 응답이 정상이 아닙니다 (http=$code). 프로젝트가 정지됐거나 장애입니다."
+            exit 1
+          fi
