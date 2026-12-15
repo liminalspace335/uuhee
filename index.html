@@ -609,6 +609,12 @@ select:not(.mfield select):not(.inq-card select){appearance:none;-webkit-appeara
       <div class="uh-gcard"><div class="gitem" data-img="gallery4"></div><div class="gcap"><b>공간</b><span>THE SPACE</span></div></div>
       <div class="uh-gcard"><div class="gitem" data-img="gallery5"></div><div class="gcap"><b>라벨링</b><span>LABELING</span></div></div>
       <div class="uh-gcard"><div class="gitem" data-img="gallery6"></div><div class="gcap"><b>진열장</b><span>SHELVES</span></div></div>
+      <div class="uh-gcard" aria-hidden="true"><div class="gitem" data-img="gallery1"></div><div class="gcap"><b>완성된 담금주</b><span>FINISHED BOTTLES</span></div></div>
+      <div class="uh-gcard" aria-hidden="true"><div class="gitem" data-img="gallery2"></div><div class="gcap"><b>클래스 현장</b><span>IN CLASS</span></div></div>
+      <div class="uh-gcard" aria-hidden="true"><div class="gitem" data-img="gallery3"></div><div class="gcap"><b>재료</b><span>INGREDIENTS</span></div></div>
+      <div class="uh-gcard" aria-hidden="true"><div class="gitem" data-img="gallery4"></div><div class="gcap"><b>공간</b><span>THE SPACE</span></div></div>
+      <div class="uh-gcard" aria-hidden="true"><div class="gitem" data-img="gallery5"></div><div class="gcap"><b>라벨링</b><span>LABELING</span></div></div>
+      <div class="uh-gcard" aria-hidden="true"><div class="gitem" data-img="gallery6"></div><div class="gcap"><b>진열장</b><span>SHELVES</span></div></div>
     </div></div>
   </div>
 </section>
@@ -1068,10 +1074,10 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       </div>
       <div class="foot-col">
         <div class="foot-h">메뉴</div>
-        <a href="#concept" data-view="home">소개</a>
-        <a href="#classes" data-view="home">클래스</a>
-        <a href="#lineup" data-view="home">시그니처</a>
-        <a href="#group" data-view="home">단체·기업 문의</a>
+        <a href="#concept" data-view="home" data-anchor="concept">소개</a>
+        <a href="#classes" data-view="home" data-anchor="classes">클래스</a>
+        <a href="#lineup" data-view="home" data-anchor="lineup">시그니처</a>
+        <a href="#group" data-view="home" data-anchor="group">단체·기업 문의</a>
       </div>
       <div class="foot-col">
         <div class="foot-h">지점</div>
@@ -1305,6 +1311,8 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       var home=document.getElementById('homeGalTrack');
       if(home&&gal.length){
         var pick=gal.slice(0,8);
+        while(pick.length<8)pick=pick.concat(gal.slice(0,8));   /* 한 벌이 화면보다 넓어야 끊기지 않는다 */
+        pick=pick.slice(0,8);
         var gcard=function(p){return '<div class="uh-gcard">'+cell(p)
           +(p.title?'<div class="gcap"><b>'+E(p.title)+'</b></div>':'')+'</div>';};
         var one=pick.map(gcard).join('');
