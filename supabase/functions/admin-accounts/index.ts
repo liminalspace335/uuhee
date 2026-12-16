@@ -118,6 +118,33 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
+    // 메일을 받을 수 없는 계정도 있어서(master@uuhee.com 처럼 실제 메일함이 아님)
+    // 재설정 메일 대신 마스터가 어드민 화면에서 직접 바꾸게 한다.
+    // 마스터 여부는 위에서 이미 DB로 재확인했다 — 화면의 가림막만 믿지 않는다.
+    if (action === "setPassword") {
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      if (!email) return json({ error: "대상 이메일이 없습니다." }, 400);
+      if (password.length < 8) return json({ error: "비밀번호는 8자 이상이어야 합니다." }, 400);
+
+      const { data: target, error: targetErr } = await admin
+        .from("admin_accounts")
+        .select("is_master")
+        .eq("email", email)
+        .maybeSingle();
+      if (targetErr) return json({ error: targetErr.message }, 500);
+      if (!target) return json({ error: "계정을 찾을 수 없습니다." }, 404);
+
+      const { data: list, error: listErr } = await admin.auth.admin.listUsers();
+      if (listErr) return json({ error: listErr.message }, 500);
+      const authUser = (list?.users || []).find((u) => (u.email || "").toLowerCase() === email);
+      if (!authUser) return json({ error: "로그인 계정을 찾을 수 없습니다." }, 404);
+
+      const { error: pwErr } = await admin.auth.admin.updateUserById(authUser.id, { password });
+      if (pwErr) return json({ error: pwErr.message }, 400);
+      return json({ ok: true });
+    }
+
     if (action === "remove") {
       const email = String(body.email || "").trim().toLowerCase();
       if (!email) return json({ error: "대상 이메일이 없습니다." }, 400);

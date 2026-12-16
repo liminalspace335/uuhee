@@ -1915,6 +1915,8 @@ function renderAcctList(){
     if(acc){
       html+='<div class="box" style="margin-top:14px"><h3>'+esc(acc.email)+' 수정</h3>'
         +'<label class="se-f" style="max-width:320px;display:block;margin-bottom:10px"><span>이름</span><input id="aeLabel" value="'+esc(acc.label||'')+'"></label>'
+        +'<label class="se-f" style="max-width:320px;display:block;margin-bottom:4px"><span>새 비밀번호</span><input id="aePw" type="password" autocomplete="new-password" placeholder="바꿀 때만 입력"></label>'
+        +'<div class="desc" style="margin-bottom:10px">8자 이상. 비워 두면 비밀번호는 그대로 둡니다.</div>'
         +(acc.is_master?'<div class="desc">마스터 계정은 권한이 항상 전체로 고정되어 이름만 수정할 수 있습니다.</div>':permsEditorHtml('edit',acc.perms))
         +'<div class="row-tools" style="margin-top:14px"><button class="btn gold" id="aeSave">저장</button><button class="btn ghost" id="aeCancel">취소</button></div></div>';
     }
@@ -1949,7 +1951,14 @@ function wireAccounts(){
       var payload={action:'updatePerms',email:acc.email,label:label};
       if(!acc.is_master)payload.perms=collectPermsFromEditor('edit');
       t.disabled=true;
-      callAdminAccounts(payload).then(function(){toast('저장되었습니다');EDIT_ACCT_EMAIL=null;renderAccounts();}).catch(function(err){alert('저장 실패: '+(err.message||err));t.disabled=false;});
+      var pw=($('#aePw')&&$('#aePw').value)||'';
+      if(pw&&pw.length<8){alert('비밀번호는 8자 이상이어야 합니다.');t.disabled=false;return;}
+      // 숫자만이거나 같은 글자뿐인 비밀번호는 자동 대입에 바로 뚫린다. 막지는 않고 한 번 묻는다.
+      if(pw&&(/^\d+$/.test(pw)||/^(.)\1+$/.test(pw))&&!confirm('이 비밀번호는 쉽게 추측됩니다. 그래도 쓰시겠습니까?')){t.disabled=false;return;}
+      callAdminAccounts(payload)
+        .then(function(){return pw?callAdminAccounts({action:'setPassword',email:acc.email,password:pw}):null;})
+        .then(function(){toast(pw?'저장하고 비밀번호를 바꿨습니다':'저장되었습니다');EDIT_ACCT_EMAIL=null;renderAccounts();})
+        .catch(function(err){alert('저장 실패: '+(err.message||err));t.disabled=false;});
       return;
     }
   });
