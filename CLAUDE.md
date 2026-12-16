@@ -1,0 +1,82 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project overview
+
+"유유히" (UUHEE) — a marketing/booking site for a damgeumju (infused liquor) workshop, plus its admin console. There is no build system, no package manager, and no test suite: the entire site is two self-contained static HTML files with inline `<style>`/`<script>`, deployed as-is via GitHub Pages, backed by Supabase (Postgres + Auth + Storage + Edge Functions).
+
+- `index.html` — the public site (all customer-facing sections + the class/inquiry application flow).
+- `admin.html` — the admin console (content management, submissions, permissions, notifications).
+- Deployed at `https://liminalspace335.github.io/uuhee/` (repo `liminalspace335/uuhee.git`, branch `main`, served from repo root — no build step, a `git push` to `main` is the deploy).
+
+## Commands
+
+There is no `package.json`/build tool. Common tasks:
+
+**Local preview** (config already in `.claude/launch.json` as `static-site`, port 8890):
+```bash
+python3 -m http.server 8890
+```
+
+**Syntax-check inline JS before committing** (no linter is configured; this is the pattern used throughout the project's history — extract each `<script>` block and run Node's parser on it):
+```bash
+python3 -c "
+import re
+src = open('index.html', encoding='utf-8').read()  # or admin.html
+for i, s in enumerate(re.findall(r'<script(?:(?!src)[^>])*>(.*?)</script>', src, re.S)):
+    open(f'/tmp/_check_{i}.js', 'w', encoding='utf-8').write(s)
+"
+node --check /tmp/_check_0.js && node --check /tmp/_check_1.js
+```
+
+**Deploy Supabase Edge Functions** (project is already linked via `supabase/.temp/`):
+```bash
+supabase functions deploy send-kakao --use-api
+supabase functions deploy admin-accounts --use-api
+```
+`--use-api` bundles server-side without needing local Docker.
+
+**Run a SQL migration**: there is no migration runner. Paste the relevant `supabase-migration-*.sql` file into the Supabase Dashboard → SQL Editor → Run. The user runs these themselves; never assume one has been applied without confirming.
+
+**Editing text containing `₩` or other escaped/special characters**: the Edit tool's fuzzy matching can fail on these. Prefer a Python read/replace/write script with an exact `content.count(old) == 1` assertion before writing.
+
+## Architecture
+
+### Two independent HTML files, no shared code
+`index.html` and `admin.html` each duplicate their own copies of helper functions (`esc`/`s`/`fmtPhone`/etc.) — there is no shared JS module. When fixing a bug in one (e.g. phone formatting, `white-space: pre-wrap` text rendering), check whether the same logic is duplicated in the other file and needs the same fix.
+
+### Data flow: Supabase-as-backend with a localStorage cache-then-reload pattern
+Both pages, on load, synchronously render from whatever is cached in `localStorage['uuhee_settings']`, then asynchronously call `pullSettings()` (defined near the top of each file's main script) to fetch every config table fresh, and if the fresh JSON differs from the cache, update the cache and `location.reload()` — capped by a `sessionStorage['uuhee_rl']` counter (currently 4) to avoid infinite reload loops if data is somehow never stable. **This is a recurring source of "my change isn't showing" bug reports** — the underlying data is usually fine; the browser is showing a stale synchronous first paint that hasn't (yet) triggered its self-correcting reload. `admin.html`'s own edits update `S`/localStorage directly via `save(scope)`, so same-tab edits reflect immediately; the staleness shows up on a *different* browser/tab/session.
+
+`pullSettings()` fetches every table in parallel and assembles a single in-memory `S` object (site, legal, branches, classes, class_branches, details, slots, partners, photos, photo_folders, schedule, holidays, concept_media). `admin.html`'s `save(scope)` / `pushSettings(S, scope)` push only the changed scope(s) back — never the whole object — specifically to avoid one stale browser tab clobbering another tab's more recent edits. `replUpsert()` (admin.html) is the generic update-existing/insert-new/delete-missing helper used for most tables so that row `id`s stay stable across saves (important because `details`/`slots`/`schedule` reference `classes.id`).
+
+### Schema
+Canonical schema is **`supabase-schema-columns.sql`** — run it (idempotent — safe to re-run) to get/update the full table set. Other `supabase-*스키마*.sql`/`supabase-migration-json-to-columns.sql` files are explicitly marked deprecated in their own headers; don't use them as a reference. Individual `supabase-migration-*.sql` files layer on top of the base schema (payment links, per-branch payment toggles, notification columns, RPCs, etc.) and are additive/idempotent (`add column if not exists`, `create or replace function`).
+
+Key tables: `site`/`legal` (singleton config rows, `id='uuhee'`), `branches`, `classes` + `class_branches` (many-to-many), `details` (price/size per class+branch), `slots`/`schedule`/`holidays` (booking capacity), `partners` (logo strip), `photos`/`photo_folders` (categories currently in use: `공간`, `갤러리`, `단체문의`), `applications` + `application_items`, `inquiries`, `admin_accounts`.
+
+### RLS pattern
+- "Public content" tables (site, branches, classes, photos, etc.): SELECT open to everyone, write requires `authenticated`.
+- "Transactional" tables (`applications`, `application_items`, `inquiries`): INSERT open to everyone (customers submit without logging in), everything else requires `authenticated`.
+- Because anonymous customers can't SELECT their own just-inserted row, customer-side submission goes through **SECURITY DEFINER RPCs** (`uuhee_submit_application`, `uuhee_submit_inquiry` — see `supabase-migration-application-rpc.sql` / `supabase-migration-inquiry-rpc.sql`) instead of a direct `.insert()`, so the new row's `id` can be returned (needed to trigger the Kakao receipt notification right after).
+- `applications` inserts also run through a capacity-check trigger (`uuhee_check_application_capacity`, same migration file) that rejects overbooked slots and holiday dates server-side — this is the actual source of truth for capacity, not any client-side check.
+
+### Auth & permissions (admin.html only)
+Admin login is Supabase Auth (email/password). `admin_accounts` holds `is_master` (bool) and `perms` (JSON, per-menu `{view,create,update,delete}`). `admin.html` has a `can(menu, action)` gate used both to hide UI (menu visibility, `CRUD_MAP` capture-listener on buttons) and is **re-checked server-side** in Edge Functions for anything sensitive (account management, admin-triggered Kakao sends) — never trust the client-side gate alone when adding a new privileged action.
+
+### Edge Functions (`supabase/functions/`)
+- **`admin-accounts`**: create/update-permissions/delete admin login accounts. Requires `service_role` (Admin API for `auth.admin.*`), so it never runs in the browser. Every call re-derives the caller's identity from their JWT and re-checks `is_master` server-side before doing anything.
+- **`send-kakao`**: sends KakaoTalk AlimTalk notifications via Solapi. `kind` routes behavior:
+  - `app-receipt` / `inquiry-receipt` — public (no auth), triggered automatically by the customer's own browser right after a successful submission; idempotent (checks `kakao_notice` before sending so retries/duplicate calls don't double-send).
+  - `app-confirm` / `inquiry-confirm` — admin-only (requires a logged-in session + `admin_accounts` permission check), triggered manually from admin.html; **not** idempotent, so admin.html shows a confirm dialog before re-sending an already-sent one.
+  - Template IDs and the PFID are hardcoded constants in the function (`TEMPLATES`, `PFID`) — updating them means editing and redeploying this function, not a DB row.
+  - Solapi auth is custom HMAC-SHA256 (`solapiAuthHeader`) — the date format must match `date-fns`'s `formatISO()` (local-offset, no milliseconds), not `Date.toISOString()`, or Solapi rejects the signature.
+  - Secrets (`SOLAPI_API_KEY`/`SOLAPI_API_SECRET`/`SOLAPI_SENDER_NUMBER`) are set via `supabase secrets set` by the project owner directly in their terminal — never paste or request these in chat.
+
+### i18n
+`index.html` has a single flat `I18N` object (Korean string → English string) and a `document.createTreeWalker` pass that swaps matching text nodes when the language toggle is clicked; `.trim()` is applied before lookup, so a key spanning a line break must contain a literal `\n` (matching the source text's embedded newline exactly) to match. There's no i18n library — adding a new translated string means adding one more entry to that object with the Korean text used in the HTML as the key.
+
+### Known UI conventions worth preserving
+- Text fields that should preserve the admin's line breaks rely on CSS `white-space: pre-wrap` on the rendering element/class (`.lead`, `.card .desc`, `.cat-card p`) rather than converting `\n` to `<br>`.
+- `admin.html`'s generic table editor (`makeTable`) supports a `type: 'ta'` column for multi-line textarea cells (added for class descriptions) alongside the existing `select`/`toggle`/`check`/`image`/`num` types — reuse this instead of a one-off custom field when a table column needs multi-line input.

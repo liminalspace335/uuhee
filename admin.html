@@ -234,7 +234,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
           <div id="subCards" class="sub-cards"></div>
           <div class="sub-toolbar">
             <input id="subSearch" placeholder="이름 또는 전화번호 검색...">
-            <select id="subFStatus"><option value="0">전체 상태</option><option value="1">신청</option><option value="2">대기</option><option value="3">확정</option><option value="4">완료</option><option value="5">취소</option><option value="6">환불요청</option><option value="7">환불완료</option></select>
+            <select id="subFStatus"><option value="0">전체 상태</option><option value="2">대기</option><option value="3">확정</option><option value="4">완료</option><option value="8">오류</option><option value="9">초과</option><option value="5">취소</option><option value="6">환불요청</option><option value="7">환불완료</option><option value="1">신청(예전)</option></select>
             <select id="subFBranch"><option value="">전체 지점</option></select>
             <input type="date" id="subFDate">
             <button class="btn ghost" id="subDateAll">전체날짜</button>
@@ -1094,11 +1094,12 @@ function renderOverview(){
   $('#recentBody').innerHTML=rec.length?rec.map(r=>`<tr><td>${r._t}</td><td>${esc(r.class||r.type||'')}</td><td>${esc(r.name||'')}</td><td>${esc(r.phone||'')}</td><td class="mono">${fmt(r.ts)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">접수된 내역이 없습니다.</td></tr>';
 }
 var SUBTAB='class';
-var STLAB={1:'신청',2:'대기',3:'확정',4:'완료',5:'취소',6:'환불요청',7:'환불완료'};
+var STLAB={1:'신청',2:'대기',3:'확정',4:'완료',5:'취소',6:'환불요청',7:'환불완료',8:'오류',9:'초과'};
+var ST_MAX=9;  // 1(신청)은 더 쓰지 않는다 — 예전 데이터에만 남아 있다
 var KN_RECEIPT=1,KN_CONFIRM=2;
 var KNLAB={1:'접수',2:'확정'};
-function stColor(c){return {1:'#8a8a82',2:'#c98a2e',3:'#3c7d4f',4:'#4a4a44',5:'#c0392b',6:'#d35400',7:'#2e6da4'}[+c]||'#8a8a82';}
-function stOpts(cur){var o='';for(var k=1;k<=7;k++){o+='<option value="'+k+'"'+(+cur===k?' selected':'')+'>'+k+'. '+STLAB[k]+'</option>';}return o;}
+function stColor(c){return {1:'#8a8a82',2:'#c98a2e',3:'#3c7d4f',4:'#4a4a44',5:'#c0392b',6:'#d35400',7:'#2e6da4',8:'#e74c3c',9:'#95a5a6'}[+c]||'#8a8a82';}
+function stOpts(cur){var o='';for(var k=1;k<=ST_MAX;k++){o+='<option value="'+k+'"'+(+cur===k?' selected':'')+'>'+k+'. '+STLAB[k]+'</option>';}return o;}
 function stBadge(c){c=c||1;return '<span class="stbadge" style="color:'+stColor(c)+'">'+STLAB[c]+'</span>';}
 function sizeLab(v){return String(v||'').replace(/\s*×\s*(\d+)/g,' $1병');}
 function won(v){return (v===''||v==null||isNaN(+v))?'-':('\u20a9'+Number(v).toLocaleString());}
@@ -1109,7 +1110,7 @@ function won(v){return (v===''||v==null||isNaN(+v))?'-':('\u20a9'+Number(v).toLo
    잔액결제  : 남은 금액을 실제로 받은 방법(현장결제 건에서만 보통 쓰임).
    최종결제  : 잔액결제가 있으면 그 값, 없으면 결제상태 — 즉 '이 건을 최종적으로 어떻게 받았나'. */
 var PAYM_LAB={transfer:'계좌이체',smartstore:'스마트스토어 카드결제',onsite:'현장 카드결제(예약금)'};
-var PAY_ST=[['transfer_wait','계좌대기'],['transfer_done','계좌완'],['deposit_wait','예약금대기'],['deposit_done','예약금 완'],['card','카드결제'],['store_wait','스토어대기'],['store','스토어'],['somssidang','솜씨당'],['jumaltori','주말토리'],['taling','탈잉'],['deposit_refund','예약금 환불']];
+var PAY_ST=[['transfer_wait','입금대기'],['transfer_done','계좌완'],['deposit_wait','예약금대기'],['deposit_done','예약금 완'],['card','카드결제'],['store_wait','스토어대기'],['store','스토어'],['somssidang','솜씨당'],['jumaltori','주말토리'],['taling','탈잉'],['deposit_refund','예약금 환불']];
 var BAL_ST=[['transfer_done','계좌완'],['card','카드결제'],['store','스토어']];
 function payLab(code,list){if(!code)return '';var L=(list||PAY_ST.concat(BAL_ST));for(var i=0;i<L.length;i++)if(L[i][0]===code)return L[i][1];return code;}
 function payMethodLab(code){return PAYM_LAB[code]||code||'';}
@@ -1132,8 +1133,8 @@ function curSearch(){return ((($('#subSearch')||{}).value)||'').trim().toLowerCa
 function curDate(){return (($('#subFDate')||{}).value)||'';}
 function dateOk(o,d){if(!d)return true;var r=o.row;if(o.w==='apps')return (r.date||'')===d;return r.ts?ymd(new Date(r.ts))===d:false;}
 function populateBranchFilter(){var sel=$('#subFBranch');if(!sel)return;var cur=sel.value;var bl=(S.branches||[]).filter(function(b){return b.name;});sel.innerHTML='<option value="">전체 지점</option>'+bl.map(function(b){return '<option value="'+esc(b.id)+'"'+(String(b.id)===String(cur)?' selected':'')+'>'+esc(b.name)+'</option>';}).join('');}
-function renderCards(base){var c={};for(var k=0;k<=7;k++)c[k]=0;base.forEach(function(o){c[0]++;c[(o.row.status||1)]++;});
-  var defs=[['전체',0],['신청',1],['대기',2],['확정',3],['완료',4],['취소',5],['환불요청',6],['환불완료',7]];
+function renderCards(base){var c={};for(var k=0;k<=ST_MAX;k++)c[k]=0;base.forEach(function(o){c[0]++;c[(o.row.status||1)]++;});
+  var defs=[['전체',0],['대기',2],['확정',3],['완료',4],['오류',8],['초과',9],['취소',5],['환불요청',6],['환불완료',7]];
   if($('#subCards'))$('#subCards').innerHTML=defs.map(function(d){return '<div class="scard"><div class="l">'+d[0]+'</div><div class="v">'+c[d[1]]+'</div></div>';}).join('');
 }
 function renderSubs(){

@@ -149,6 +149,9 @@ Deno.serve(async (req) => {
     if (kind === "app-confirm" || kind === "inquiry-confirm") {
       const authHeader = req.headers.get("Authorization") || "";
       if (!authHeader) return json({ error: "인증 정보가 없습니다." }, 401);
+      const bearer = authHeader.replace(/^Bearer\s+/i, "").trim();
+      const isService = !!SUPABASE_SERVICE_ROLE_KEY && bearer === SUPABASE_SERVICE_ROLE_KEY;
+      if (!isService) {
       const caller = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         global: { headers: { Authorization: authHeader } },
       });
@@ -161,6 +164,7 @@ Deno.serve(async (req) => {
         .maybeSingle();
       const canUpdate = acct?.is_master || !!acct?.perms?.list?.update;
       if (!canUpdate) return json({ error: "이 작업을 수행할 권한이 없습니다." }, 403);
+      }
     }
 
     if (kind === "app-receipt" || kind === "app-confirm") {
@@ -209,7 +213,9 @@ Deno.serve(async (req) => {
         return json({ ok: true });
       }
 
-      // app-confirm
+      // app-confirm — once:true 면 이미 보낸 건은 건너뛴다(자동 발송용).
+      // 어드민에서 사람이 누르는 재발송은 once 없이 오므로 그대로 다시 보낸다.
+      if (body?.once && a.kakao_notice === 2) return json({ ok: true, alreadySent: true });
       await sendAlimtalk(to, TEMPLATES["app-confirm"], {});
       const { error: updErr } = await admin
         .from("applications")
