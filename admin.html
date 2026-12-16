@@ -111,6 +111,15 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .bkcal .dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:5px}
 .bkcal .dot{width:7px;height:7px;border-radius:50%;flex:none}
 .bkcal .cnt{margin-top:4px;font-size:11px;color:var(--ink-soft)}
+.msel{position:relative;display:inline-block}
+.msel-b{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);padding:7px 10px;cursor:pointer;white-space:nowrap}
+.msel-m{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:60;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:6px;min-width:150px}
+.msel.open .msel-m{display:block}
+.msel-m label{display:flex;align-items:center;gap:8px;padding:7px 8px;font-size:13px;cursor:pointer;white-space:nowrap}
+.msel-m label:hover{background:#f6f4ef}
+/* 예약달력 버튼은 테두리 없이 */
+#panel-calendar .btn.ghost{border-color:transparent;background:none}
+#panel-calendar .btn.ghost:hover{background:#f3f1ec}
 .bk-leg{display:flex;gap:10px 14px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--ink-soft)}
 .bk-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .bk-row{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px}
@@ -153,7 +162,7 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
   .side .brand{padding:20px}
   .topbar{position:sticky;top:0;z-index:100}
   /* 글자 버튼은 아이콘만 남긴다 */
-  .btn[data-ico],.del[data-ico]{font-size:0;min-width:36px;padding:8px 9px}
+  .btn[data-ico],.del[data-ico]{font-size:0;min-width:36px;padding:8px 9px;border-color:transparent;background:none}
   .btn[data-ico]::before,.del[data-ico]::before{content:attr(data-ico);font-size:15px;line-height:1.2;display:block}
   #csvApps,#csvGroup{display:none}
   .sub-cards{grid-template-columns:repeat(3,1fr);gap:6px}
@@ -353,8 +362,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
             <div class="mo" id="bkMo"></div>
             <button type="button" class="btn ghost" id="bkNext" data-ico="›">다음달 ›</button>
           </div>
-          <div class="row-tools" style="margin-bottom:10px">
-            <select id="bkBranch" style="max-width:190px"></select>
+          <div class="row-tools" style="margin-bottom:10px;flex-wrap:nowrap">
+            <div class="msel" id="bkBranchSel"><button type="button" class="msel-b" id="bkBranchBtn">전체 지점 ▾</button><div class="msel-m" id="bkBranchMenu"></div></div>
             <button type="button" class="btn ghost" id="bkToday">오늘</button>
             <span style="flex:1"></span>
             <button type="button" class="btn ghost" id="bkReload" data-ico="↻">새로고침</button>
@@ -1801,16 +1810,25 @@ function renderSchedule(){
   renderCal();renderSchedEditor();renderPasteBar();
 }
 /* ---------- 예약달력 — 신청 내역을 날짜로 본다 ---------- */
-var bkMonth=new Date(), bkBranchId='';
+var bkMonth=new Date(), bkBranchIds=null;   // null = 아직 안 정함, 첫 그리기에서 전부 선택
 function bkList(ds){
   return (typeof apps!=='undefined'?apps:[]).filter(function(a){
-    return a.date===ds&&(!bkBranchId||String(a.branchId)===String(bkBranchId));
+    return a.date===ds&&(!bkBranchIds||bkBranchIds.indexOf(String(a.branchId))>-1);
   }).sort(function(x,y){return (x.time||'')<(y.time||'')?-1:1;});
 }
 function bkBranchOptions(){
-  var el=$('#bkBranch');if(!el)return;
-  el.innerHTML='<option value="">전체 지점</option>'+(S.branches||[]).map(function(b){
-    return '<option value="'+esc(b.id)+'"'+(String(b.id)===String(bkBranchId)?' selected':'')+'>'+esc(b.name||'')+'</option>';}).join('');
+  var menu=$('#bkBranchMenu');if(!menu)return;
+  var list=(S.branches||[]);
+  if(bkBranchIds===null)bkBranchIds=list.map(function(b){return String(b.id);});   // 기본은 전부 선택
+  menu.innerHTML=list.map(function(b){
+    var on=bkBranchIds.indexOf(String(b.id))>-1;
+    return '<label><input type="checkbox" data-bb="'+esc(b.id)+'"'+(on?' checked':'')+'>'+esc(b.name||'')+'</label>';
+  }).join('')||'<label>등록된 지점이 없습니다.</label>';
+  var btn=$('#bkBranchBtn');
+  if(btn)btn.textContent=(bkBranchIds.length===0?'지점 없음'
+    :bkBranchIds.length>=list.length?'전체 지점'
+    :bkBranchIds.length===1?((list.filter(function(b){return String(b.id)===bkBranchIds[0];})[0]||{}).name||'지점 1개')
+    :bkBranchIds.length+'개 지점')+' ▾';
 }
 function renderBkCal(){
   var cal=$('#bkCal');if(!cal)return;
@@ -1855,7 +1873,14 @@ $('#bkCal')&&$('#bkCal').addEventListener('click',function(e){var d=e.target.clo
 $('#bkPrev')&&$('#bkPrev').addEventListener('click',function(){bkMonth=new Date(bkMonth.getFullYear(),bkMonth.getMonth()-1,1);renderBkCal();});
 $('#bkNext')&&$('#bkNext').addEventListener('click',function(){bkMonth=new Date(bkMonth.getFullYear(),bkMonth.getMonth()+1,1);renderBkCal();});
 $('#bkToday')&&$('#bkToday').addEventListener('click',function(){bkMonth=new Date();renderBkCal();});
-$('#bkBranch')&&$('#bkBranch').addEventListener('change',function(){bkBranchId=this.value;renderBkCal();});
+$('#bkBranchBtn')&&$('#bkBranchBtn').addEventListener('click',function(e){e.stopPropagation();$('#bkBranchSel').classList.toggle('open');});
+$('#bkBranchMenu')&&$('#bkBranchMenu').addEventListener('click',function(e){e.stopPropagation();});
+$('#bkBranchMenu')&&$('#bkBranchMenu').addEventListener('change',function(e){
+  var cb=e.target;if(!cb.dataset||cb.dataset.bb==null)return;var id=String(cb.dataset.bb);
+  bkBranchIds=(bkBranchIds||[]).filter(function(x){return x!==id;});
+  if(cb.checked)bkBranchIds.push(id);
+  renderBkCal();});
+document.addEventListener('click',function(){var el=$('#bkBranchSel');if(el)el.classList.remove('open');});
 $('#bkDayClose')&&$('#bkDayClose').addEventListener('click',function(){$('#bkDay').style.display='none';});
 $('#bkDay')&&$('#bkDay').addEventListener('click',function(e){if(e.target.id==='bkDay')$('#bkDay').style.display='none';});
 $('#bkReload')&&$('#bkReload').addEventListener('click',function(){var b=this;b.disabled=true;b.textContent='불러오는 중';
