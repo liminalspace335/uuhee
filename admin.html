@@ -94,6 +94,26 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .cal .d .n{font-weight:600}
 .cal .d .tag{font-size:10px;color:var(--ok);margin-top:6px}
 .cal .d .tag.hol{color:var(--warn)}
+/* 예약달력 — 신청 내역을 날짜로 본다 */
+.bkcal{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.bkcal .h{font-size:11px;color:var(--ink-soft);text-align:center;padding:8px 0;background:#f3f1ec;border-bottom:1px solid var(--line)}
+.bkcal .d{min-height:84px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;font-size:12px;text-align:left}
+.bkcal .d.has{cursor:pointer}
+.bkcal .d.has:hover{background:#f6f4ef}
+.bkcal .d.off{background:#fafafa}
+.bkcal .d .n{font-weight:600}
+.bkcal .d.sun .n{color:#c0392b}.bkcal .d.sat .n{color:#2e6da4}
+.bkcal .d.today .n{background:var(--brass);color:#fff;border-radius:999px;width:21px;height:21px;display:inline-flex;align-items:center;justify-content:center}
+.bkcal .dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:5px}
+.bkcal .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.bkcal .cnt{margin-top:4px;font-size:11px;color:var(--ink-soft)}
+.bk-leg{display:flex;gap:10px 14px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--ink-soft)}
+.bk-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.bk-row{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px}
+.bk-row.dim{opacity:.55}
+.bk-row .t{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bk-row .tm{font-weight:700;font-size:14px}
+.bk-row .sub{font-size:12px;color:var(--ink-soft);margin-top:6px;line-height:1.7}
 .cal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .cal-top .mo{font-size:15px;font-weight:600}
 .sched-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:22px;align-items:start}
@@ -106,7 +126,7 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .lg-f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--ink-soft)}
 .lg-f input{width:100%}
 @media(max-width:760px){.lg-grid{grid-template-columns:1fr}}
-.sub-cards{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin:8px 0 14px}
+.sub-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:8px 0 14px}
 .scard{border:1px solid var(--line);border-radius:6px;padding:9px 11px;background:#fff}
 .scard .l{font-size:11px;color:var(--ink-soft)}.scard .v{font-size:19px;font-weight:700;margin-top:2px}
 .sub-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin:0 0 12px}
@@ -118,7 +138,22 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .btn-sm{padding:5px 12px;font-size:12px}
 .muted{color:var(--ink-soft);font-size:12px}
 .subck{width:auto!important}
-@media(max-width:980px){.sub-cards{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:760px){
+  .bkcal .d{min-height:58px;padding:4px 2px}
+  .bkcal .d .n{font-size:11px}
+  .bkcal .cnt{font-size:9px;white-space:nowrap;letter-spacing:-.03em}
+  .bkcal .dots{margin-top:3px;gap:2px}
+  .bkcal .dot{width:6px;height:6px}
+  .amodal-ov{padding:0;align-items:flex-end}      /* 휴대폰에선 아래에서 올라오는 시트로 */
+  .amodal{max-height:92vh;border-radius:12px 12px 0 0}
+  .amodal-b{grid-template-columns:1fr}
+  .side .brand{padding:14px 16px 12px}
+  .side nav a{padding:10px 14px;font-size:12px}
+  .side .foot{padding:12px 16px}
+  .topbar{padding:14px 16px}
+  .topbar .co{display:none}                        /* 지점 안내문은 폭만 먹는다 */
+  .box{padding:14px 12px}
+}
 .amodal-ov{position:fixed;inset:0;background:rgba(20,18,16,.5);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
 .amodal{background:#fff;border-radius:8px;max-width:560px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .amodal-h{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);font-size:15px}
@@ -175,6 +210,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
     <nav id="nav">
       <a data-p="overview" class="active">소개</a>
       <a data-p="list">신청관리</a>
+      <a data-p="calendar">예약달력</a>
       <a data-p="notify">알림관리</a>
       <a data-p="payment">결제수단</a>
       <a data-p="schedule">클래스설정</a>
@@ -258,8 +294,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
             <div class="amodal" style="max-width:420px">
               <div class="amodal-h"><b>상태 일괄 변경</b><button type="button" id="bkClose" class="amodal-x">×</button></div>
               <div class="amodal-b" style="grid-template-columns:1fr">
-                <label class="se-f"><span>변경 전 상태 (from)</span><select id="bkFrom"><option value="1">신청</option><option value="2">대기</option><option value="3">확정</option><option value="4">완료</option><option value="5">취소</option><option value="6">환불요청</option><option value="7">환불완료</option></select></label>
-                <label class="se-f"><span>변경 후 상태 (to)</span><select id="bkTo"><option value="1">신청</option><option value="2">대기</option><option value="3">확정</option><option value="4">완료</option><option value="5">취소</option><option value="6">환불요청</option><option value="7">환불완료</option></select></label>
+                <label class="se-f"><span>변경 전 상태 (from)</span><select id="bkFrom"><option value="2">대기</option><option value="3">확정</option><option value="4">완료</option><option value="8">오류</option><option value="9">초과</option><option value="5">취소</option><option value="6">환불요청</option><option value="7">환불완료</option><option value="1">신청(예전)</option></select></label>
+                <label class="se-f"><span>변경 후 상태 (to)</span><select id="bkTo"><option value="2">대기</option><option value="3">확정</option><option value="4">완료</option><option value="8">오류</option><option value="9">초과</option><option value="5">취소</option><option value="6">환불요청</option><option value="7">환불완료</option><option value="1">신청(예전)</option></select></label>
                 <label class="se-f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="bkIgnore" style="width:auto"><span>기존 상태 무시 (선택한 모든 항목을 '변경 후 상태'로 변경)</span></label>
                 <div class="muted" id="bkInfo"></div>
               </div>
@@ -284,6 +320,30 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
         </div>
       </div>
 
+      <div class="panel" id="panel-calendar">
+        <div class="box">
+          <div class="cal-top">
+            <button type="button" class="btn ghost" id="bkPrev">‹ 이전달</button>
+            <div class="mo" id="bkMo"></div>
+            <button type="button" class="btn ghost" id="bkNext">다음달 ›</button>
+          </div>
+          <div class="row-tools" style="margin-bottom:10px">
+            <select id="bkBranch" style="max-width:190px"></select>
+            <button type="button" class="btn ghost" id="bkToday">오늘</button>
+            <span style="flex:1"></span>
+            <button type="button" class="btn ghost" id="bkReload">새로고침</button>
+          </div>
+          <div class="bkcal" id="bkCal"></div>
+          <div class="bk-leg" id="bkLeg"></div>
+          <div class="desc" style="margin-top:10px">날짜를 누르면 그 날 예약을 상태와 함께 보여줍니다.</div>
+        </div>
+        <div class="amodal-ov" id="bkDay" style="display:none">
+          <div class="amodal" style="max-width:520px">
+            <div class="amodal-h"><b id="bkDayTitle"></b><button type="button" id="bkDayClose" class="amodal-x">×</button></div>
+            <div class="amodal-b" id="bkDayBody" style="grid-template-columns:1fr"></div>
+          </div>
+        </div>
+      </div>
       <div class="panel" id="panel-notify">
         <div class="box">
           <div class="row-tools"><h3 style="flex:1">알림 발송 문구</h3><span class="saved" id="notifyTogglesSaved">저장됨 ✓</span></div>
@@ -968,12 +1028,13 @@ $$('#nav a').forEach(a=>a.addEventListener('click',()=>{$$('#nav a').forEach(x=>
   if(p==='notify')renderNotify();
   if(p==='payment'){renderPaymentLinks();renderPaymentToggles();}
   if(p==='schedule')renderSchedule();
+  if(p==='calendar')renderBkCal();
   try{sessionStorage.setItem('uuhee_panel',p);}catch(e){}}));
 function applyMenuVisibility(){
   var firstVisible=null;
   $$('#nav a[data-p]').forEach(function(a){
     var p=a.dataset.p;
-    var visible=(p==='overview')?true:((p==='accounts')?IS_MASTER:can(p,'view'));
+    var visible=(p==='overview')?true:((p==='accounts')?IS_MASTER:can(p==='calendar'?'list':p,'view'));
     a.style.display=visible?'':'none';
     if(visible&&!firstVisible)firstVisible=a;
   });
@@ -1710,6 +1771,66 @@ function renderSchedule(){
   if(!schedInit){schedInit=true;var _t=new Date();schedMonth=new Date(_t.getFullYear(),_t.getMonth(),1);schedDate=ymd(_t);var _k=schedBranchId+'|'+schedDate;schedRows=(S.schedule&&S.schedule[_k])?S.schedule[_k].map(function(r){return Object.assign({},r);}):[];}
   renderCal();renderSchedEditor();renderPasteBar();
 }
+/* ---------- 예약달력 — 신청 내역을 날짜로 본다 ---------- */
+var bkMonth=new Date(), bkBranchId='';
+function bkList(ds){
+  return (typeof apps!=='undefined'?apps:[]).filter(function(a){
+    return a.date===ds&&(!bkBranchId||String(a.branchId)===String(bkBranchId));
+  }).sort(function(x,y){return (x.time||'')<(y.time||'')?-1:1;});
+}
+function bkBranchOptions(){
+  var el=$('#bkBranch');if(!el)return;
+  el.innerHTML='<option value="">전체 지점</option>'+(S.branches||[]).map(function(b){
+    return '<option value="'+esc(b.id)+'"'+(String(b.id)===String(bkBranchId)?' selected':'')+'>'+esc(b.name||'')+'</option>';}).join('');
+}
+function renderBkCal(){
+  var cal=$('#bkCal');if(!cal)return;
+  bkBranchOptions();
+  var y=bkMonth.getFullYear(),m=bkMonth.getMonth();
+  $('#bkMo').textContent=y+'. '+String(m+1).padStart(2,'0');
+  var start=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),today=ymd(new Date());
+  var c='';['일','월','화','수','목','금','토'].forEach(function(h){c+='<div class="h">'+h+'</div>';});
+  for(var i=0;i<start;i++)c+='<div class="d off"></div>';
+  var seen={};
+  for(var dd=1;dd<=days;dd++){
+    var ds=ymd(new Date(y,m,dd)),rows=bkList(ds),w=new Date(y,m,dd).getDay();
+    var dots='';rows.slice(0,8).forEach(function(a){var st=a.status||1;seen[st]=1;dots+='<span class="dot" style="background:'+stColor(st)+'"></span>';});
+    rows.slice(8).forEach(function(a){seen[a.status||1]=1;});
+    var people=rows.reduce(function(n,a){return n+(parseInt(a.people||'0',10)||0);},0);
+    c+='<div class="d'+(rows.length?' has':'')+(ds===today?' today':'')+(w===0?' sun':'')+(w===6?' sat':'')+'" data-bd="'+ds+'">'
+      +'<div class="n">'+dd+'</div>'
+      +(rows.length?'<div class="dots">'+dots+'</div><div class="cnt">'+rows.length+'건 · '+people+'명</div>':'')
+      +'</div>';
+  }
+  cal.innerHTML=c;
+  $('#bkLeg').innerHTML=Object.keys(seen).sort().map(function(k){
+    return '<span><i style="background:'+stColor(k)+'"></i>'+STLAB[k]+'</span>';}).join('')
+    || '<span>이 달에는 예약이 없습니다.</span>';
+}
+function openBkDay(ds){
+  var rows=bkList(ds);if(!rows.length)return;
+  var people=rows.reduce(function(n,a){return n+(parseInt(a.people||'0',10)||0);},0);
+  $('#bkDayTitle').textContent=ds+' · '+rows.length+'건 · '+people+'명';
+  $('#bkDayBody').innerHTML=rows.map(function(a){
+    var dim=([5,7,9].indexOf(+(a.status||1))>-1)?' dim':'';   // 취소·환불완료·초과는 흐리게
+    return '<div class="bk-row'+dim+'">'
+      +'<div class="t"><span class="tm">'+esc(a.time||'-')+'</span>'
+      +'<span>'+esc(a.name||'')+' · '+esc(a.people||'')+'명</span>'
+      +stBadge(a.status)+'</div>'
+      +'<div class="sub">'+esc(a.branch||'')+' · '+esc(a.class||'')+' · '+esc(sizeLab(a.size))+'<br>'
+      +esc(a.phone||'')+' · '+won(a.estimate)+' · '+esc(payLab(payStatusOf(a))||'-')+'</div>'
+      +'</div>';}).join('');
+  $('#bkDay').style.display='flex';
+}
+$('#bkCal')&&$('#bkCal').addEventListener('click',function(e){var d=e.target.closest('[data-bd]');if(d&&d.classList.contains('has'))openBkDay(d.getAttribute('data-bd'));});
+$('#bkPrev')&&$('#bkPrev').addEventListener('click',function(){bkMonth=new Date(bkMonth.getFullYear(),bkMonth.getMonth()-1,1);renderBkCal();});
+$('#bkNext')&&$('#bkNext').addEventListener('click',function(){bkMonth=new Date(bkMonth.getFullYear(),bkMonth.getMonth()+1,1);renderBkCal();});
+$('#bkToday')&&$('#bkToday').addEventListener('click',function(){bkMonth=new Date();renderBkCal();});
+$('#bkBranch')&&$('#bkBranch').addEventListener('change',function(){bkBranchId=this.value;renderBkCal();});
+$('#bkDayClose')&&$('#bkDayClose').addEventListener('click',function(){$('#bkDay').style.display='none';});
+$('#bkDay')&&$('#bkDay').addEventListener('click',function(e){if(e.target.id==='bkDay')$('#bkDay').style.display='none';});
+$('#bkReload')&&$('#bkReload').addEventListener('click',function(){var b=this;b.disabled=true;b.textContent='불러오는 중';
+  Promise.resolve(refreshSubmissionsFromCloud()).then(function(){b.disabled=false;b.textContent='새로고침';renderBkCal();toast('최신 내역을 불러왔습니다');});});
 function renderCal(){
   var cal=$('#schedCal');if(!cal)return;
   var y=schedMonth.getFullYear(),m=schedMonth.getMonth();
