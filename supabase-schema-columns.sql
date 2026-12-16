@@ -129,6 +129,9 @@ alter table applications add column if not exists memo text;
 -- 신청건의 용량별 수량 (일대다)
 create table if not exists application_items (
   id bigint generated always as identity primary key,
+  -- 주의: `create table if not exists` 는 테이블이 이미 있으면 통째로 건너뛴다.
+  -- 아래 references 는 테이블을 처음 만들 때만 걸린다. 이미 운영중인 DB 에는
+  -- supabase-migration-application-items-cascade.sql 을 따로 돌려야 한다.
   application_id bigint references applications(id) on delete cascade,
   size text, qty int
 );
