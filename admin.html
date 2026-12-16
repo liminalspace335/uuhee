@@ -152,6 +152,10 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .muted{color:var(--ink-soft);font-size:12px}
 .subck{width:auto!important}
 @media(max-width:760px){
+  /* iOS 사파리는 16px 미만 입력칸을 누르면 화면을 확대하고 되돌리지 않는다 */
+  input[type=text],input[type=email],input[type=password],input[type=search],
+  input[type=tel],input[type=number],input[type=date],input[type=time],
+  input:not([type]),select,textarea{font-size:16px !important}
   /* 메뉴는 위에 깔지 않고 오른쪽에서 밀려 나온다 */
   .navbtn{display:block}
   .side{position:fixed;top:0;right:0;left:auto;width:min(78vw,280px);height:100vh;z-index:160;
