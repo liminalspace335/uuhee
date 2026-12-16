@@ -135,8 +135,8 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .btn-link:hover{color:var(--ink)}
 /* 신청 목록은 컬럼이 많아 표 폭에 억지로 맞추면 글자가 줄바뀜된다.
    표는 내용만큼 넓히고 .tbl-wrap이 가로로 스크롤되게 둔다. */
-.subs{width:auto;min-width:100%}
-.subs th,.subs td{white-space:nowrap;padding:8px 6px}
+.subs{width:auto;min-width:100%;table-layout:fixed}
+.subs th,.subs td{white-space:nowrap;padding:8px 6px;overflow:hidden;text-overflow:ellipsis}
 .subs td.cmemo,.subs td.cdetail,.subs td.cell{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--ink-soft)}
 .subs td.cell{max-width:150px;color:var(--ink)}
 .stt{padding:5px 6px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:12px;background:#fff;cursor:pointer}
@@ -1145,17 +1145,17 @@ function renderSubs(){
   if($('#subCount'))$('#subCount').textContent='총 '+list.length+'건';
   var head,rowf;
   if(SUBTAB==='group'){
-    head='<th>유형</th><th>지점</th><th>회사/단체</th><th>담당자</th><th>연락처</th><th>용량</th><th>내용</th>';
+    head='<th style="width:90px">유형</th><th style="width:96px">지점</th><th style="width:150px">회사/단체</th><th style="width:90px">담당자</th><th style="width:124px">연락처</th><th style="width:80px">용량</th><th style="width:240px">내용</th>';
     rowf=function(r){return '<td>'+esc(r.type||'')+'</td><td>'+esc(r.branch||'')+'</td><td>'+esc(r.company||'')+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(r.volume||'-')+'</td><td class="cdetail">'+esc(r.msg||'')+'</td>';};
   } else if(SUBTAB==='class'){
-    head='<th>희망일</th><th>시간</th><th>이름</th><th>연락처</th><th>지점</th><th>클래스</th><th>용량</th><th>인원</th><th>결제방법</th><th>결제금액</th><th>예약금</th><th>잔액</th><th>결제상태</th><th>잔액결제</th><th>최종결제</th>';
+    head='<th style="width:100px">희망일</th><th style="width:62px">시간</th><th style="width:84px">이름</th><th style="width:124px">연락처</th><th style="width:96px">지점</th><th style="width:150px">클래스</th><th style="width:104px">용량</th><th style="width:52px">인원</th><th style="width:104px">결제방법</th><th style="width:88px">결제금액</th><th style="width:80px">예약금</th><th style="width:80px">잔액</th><th style="width:88px">결제상태</th><th style="width:88px">잔액결제</th><th style="width:88px">최종결제</th>';
     rowf=function(r){return '<td>'+esc(r.date||'')+'</td><td>'+esc(r.time||'')+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(r.branch||'')+'</td><td class="cell">'+esc(r.class||'')+'</td><td>'+esc(sizeLab(r.size))+'</td><td>'+esc(r.people||'')+'</td><td>'+esc(payMethodLab(r.payMethod)||'-')+'</td><td class="mono">'+won(r.estimate)+'</td><td class="mono">'+won(depositOf(r))+'</td><td class="mono">'+won(balanceOf(r))+'</td><td>'+esc(payLab(payStatusOf(r))||'-')+'</td><td>'+esc(payLab(r.balanceMethod)||'-')+'</td><td>'+esc(payLab(finalPayOf(r))||'-')+'</td>';};
   } else {
-    head='<th>구분</th><th>이름</th><th>연락처</th><th>내용</th><th>상세</th>';
+    head='<th style="width:84px">구분</th><th style="width:84px">이름</th><th style="width:124px">연락처</th><th style="width:240px">내용</th><th style="width:240px">상세</th>';
     rowf=function(r,w){return '<td>'+(w==='apps'?'클래스':'단체·기업')+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(contentText(w,r))+'</td><td class="cdetail">'+esc(detailText(w,r))+'</td>';};
   }
   var body=list.length?list.map(function(o){var r=o.row;return '<tr><td><input type="checkbox" class="subck" data-w="'+o.w+'" data-i="'+o.i+'"></td>'+rowf(r,o.w)+'<td class="mono">'+fmt(r.ts)+'</td><td>'+stBadge(r.status)+'</td><td><button class="btn-link" data-edit="'+o.w+'" data-i="'+o.i+'">상세</button></td><td>'+esc(KNLAB[r.kakaoNotice]||'-')+'</td><td class="cmemo">'+esc(r.memo||'')+'</td></tr>';}).join(''):'<tr><td colspan="20" class="empty">접수된 내역이 없습니다.</td></tr>';
-  box.innerHTML='<table class="subs"><thead><tr><th><input type="checkbox" id="subAll"></th>'+head+'<th>신청일시</th><th>상태</th><th>작업</th><th>카톡</th><th>메모</th></tr></thead><tbody>'+body+'</tbody></table>';
+  box.innerHTML='<table class="subs"><thead><tr><th style="width:36px"><input type="checkbox" id="subAll"></th>'+head+'<th style="width:100px">신청일시</th><th style="width:68px">상태</th><th style="width:56px">작업</th><th style="width:60px">카톡</th><th style="width:220px">메모</th></tr></thead><tbody>'+body+'</tbody></table>';
 }
 $$('#subTabs .subtab').forEach(function(t){t.addEventListener('click',function(){$$('#subTabs .subtab').forEach(function(x){x.classList.remove('active');});t.classList.add('active');SUBTAB=t.dataset.st;renderSubs();});});
 ['subSearch'].forEach(function(id){var el=$('#'+id);if(el)el.addEventListener('input',renderSubs);});
