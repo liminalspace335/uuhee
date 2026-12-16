@@ -7,6 +7,7 @@
 <title>유유히 · ADMIN CONSOLE</title>
 <style>
 :root{--bg:#ecebe7;--paper:#fbfaf7;--ink:#26241f;--ink-soft:#7a766c;--line:#e2ddd2;--dark:#26241f;--gold:#c2a974;--brass:#a98c5b;--ok:#3a7d5b;--warn:#b04545}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}  /* iOS 자동 글자 확대 끄기 */
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:"Helvetica Neue",Helvetica,Arial,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
 .mono{font-variant-numeric:tabular-nums;letter-spacing:.02em}
@@ -39,6 +40,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
 .main{flex:1;min-width:0}
 .topbar{display:flex;justify-content:space-between;align-items:center;padding:20px 32px;border-bottom:1px solid var(--line);background:var(--paper)}
 .topbar h2{font-size:18px}.topbar .co{font-size:11px;color:var(--ink-soft)}
+.navbtn{display:none;background:none;border:0;font-size:21px;line-height:1;color:var(--ink);cursor:pointer;padding:4px 2px}
+.nav-ov{display:none;position:fixed;inset:0;background:rgba(20,18,16,.45);z-index:150}
+.nav-ov.on{display:block}
 .content{padding:26px 32px 70px}
 .panel{display:none}.panel.active{display:block}
 .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
@@ -139,6 +143,27 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .muted{color:var(--ink-soft);font-size:12px}
 .subck{width:auto!important}
 @media(max-width:760px){
+  /* 메뉴는 위에 깔지 않고 오른쪽에서 밀려 나온다 */
+  .navbtn{display:block}
+  .side{position:fixed;top:0;right:0;left:auto;width:min(78vw,280px);height:100vh;z-index:160;
+        flex-direction:column;flex-wrap:nowrap;transform:translateX(100%);transition:transform .22s ease;overflow:auto}
+  .side.open{transform:none}
+  .side nav{display:block;flex:1;padding:8px 0}
+  .side nav a{padding:14px 20px;font-size:14px}
+  .side .brand{padding:20px}
+  .topbar{position:sticky;top:0;z-index:100}
+  /* 글자 버튼은 아이콘만 남긴다 */
+  .btn[data-ico],.del[data-ico]{font-size:0;min-width:36px;padding:8px 9px}
+  .btn[data-ico]::before,.del[data-ico]::before{content:attr(data-ico);font-size:15px;line-height:1.2;display:block}
+  #csvApps,#csvGroup{display:none}
+  .sub-cards{grid-template-columns:repeat(3,1fr);gap:6px}
+  /* 툴바는 옆으로 밀지 말고 접어서 보여준다 */
+  .sub-toolbar{flex-wrap:wrap;overflow:visible;gap:6px}
+  .sub-toolbar #subSearch{flex:1 1 100%;min-width:0}
+  .sub-toolbar select,.sub-toolbar input{flex:1 1 calc(50% - 3px);min-width:0}
+  .sub-toolbar #subCount{flex:1 1 100%;text-align:right;font-size:11px}
+  .scard{padding:7px 8px}
+  .scard .l{font-size:10px}.scard .v{font-size:16px}
   .bkcal .d{min-height:58px;padding:4px 2px}
   .bkcal .d .n{font-size:11px}
   .bkcal .cnt{font-size:9px;white-space:nowrap;letter-spacing:-.03em}
@@ -220,7 +245,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
     <div class="foot"><a href="index.html">← 사이트로</a><a id="logout">로그아웃</a></div>
   </aside>
   <div class="main">
-    <div class="topbar"><h2 id="ptitle">소개</h2><span class="co mono">UUHEE ATELIER · Hongdae &amp; Seongsu</span></div>
+    <div class="topbar"><h2 id="ptitle">소개</h2><span class="co mono">UUHEE ATELIER · Hongdae &amp; Seongsu</span><button type="button" class="navbtn" id="navBtn" aria-label="메뉴">☰</button></div>
+    <div class="nav-ov" id="navOv"></div>
     <div class="content">
 
       <div class="amodal-ov" id="msgModal" style="display:none;z-index:210">
@@ -261,7 +287,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
       </div>
 
       <div class="panel" id="panel-list">
-        <div class="box"><div class="row-tools"><h3 style="flex:1">신청·문의 관리</h3><button class="btn ghost" id="csvApps">클래스 CSV</button><button class="btn ghost" id="csvGroup">문의 CSV</button></div>
+        <div class="box"><div class="row-tools"><h3 style="flex:1">신청·문의 관리</h3><button class="btn ghost" id="csvApps" data-ico="⤓">클래스 CSV</button><button class="btn ghost" id="csvGroup" data-ico="⤓">문의 CSV</button></div>
           <div class="subtabs" id="subTabs">
             <button class="subtab active" data-st="class">클래스</button>
             <button class="subtab" data-st="group">단체·기업</button>
@@ -273,13 +299,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
             <select id="subFStatus"><option value="0">전체 상태</option><option value="2">대기</option><option value="3">확정</option><option value="4">완료</option><option value="8">오류</option><option value="9">초과</option><option value="5">취소</option><option value="6">환불요청</option><option value="7">환불완료</option><option value="1">신청(예전)</option></select>
             <select id="subFBranch"><option value="">전체 지점</option></select>
             <input type="date" id="subFDate">
-            <button class="btn ghost" id="subDateAll">전체날짜</button>
+            <button class="btn ghost" id="subDateAll" data-ico="📅">전체날짜</button>
             <span style="flex:1"></span>
-            <button class="btn ghost" id="subRefresh">새로고침</button>
-            <button class="btn ghost" id="bulkApply">상태변경</button>
-            <button class="btn ghost" id="bulkNotify">안내</button>
-            <button class="btn ghost" id="subAdd">+ 추가</button>
-            <button class="del" id="bulkDel">삭제</button>
+            <button class="btn ghost" id="subRefresh" data-ico="↻">새로고침</button>
+            <button class="btn ghost" id="bulkApply" data-ico="⇄">상태변경</button>
+            <button class="btn ghost" id="bulkNotify" data-ico="✉">안내</button>
+            <button class="btn ghost" id="subAdd" data-ico="＋">+ 추가</button>
+            <button class="del" id="bulkDel" data-ico="✕">삭제</button>
             <span class="muted" id="subCount" style="margin-left:6px"></span>
           </div>
           <div class="tbl-wrap" id="subsTable"></div>
@@ -323,15 +349,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
       <div class="panel" id="panel-calendar">
         <div class="box">
           <div class="cal-top">
-            <button type="button" class="btn ghost" id="bkPrev">‹ 이전달</button>
+            <button type="button" class="btn ghost" id="bkPrev" data-ico="‹">‹ 이전달</button>
             <div class="mo" id="bkMo"></div>
-            <button type="button" class="btn ghost" id="bkNext">다음달 ›</button>
+            <button type="button" class="btn ghost" id="bkNext" data-ico="›">다음달 ›</button>
           </div>
           <div class="row-tools" style="margin-bottom:10px">
             <select id="bkBranch" style="max-width:190px"></select>
             <button type="button" class="btn ghost" id="bkToday">오늘</button>
             <span style="flex:1"></span>
-            <button type="button" class="btn ghost" id="bkReload">새로고침</button>
+            <button type="button" class="btn ghost" id="bkReload" data-ico="↻">새로고침</button>
           </div>
           <div class="bkcal" id="bkCal"></div>
           <div class="bk-leg" id="bkLeg"></div>
@@ -1022,7 +1048,10 @@ $('#loginBtn').addEventListener('click',async ()=>{
 $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#loginBtn').click();});
 $('#loginEmail').addEventListener('keydown',e=>{if(e.key==='Enter')$('#pw').focus();});
 $('#logout').addEventListener('click',()=>{(window.__sb?window.__sb.auth.signOut():Promise.resolve()).finally(()=>location.reload());});
-$$('#nav a').forEach(a=>a.addEventListener('click',()=>{$$('#nav a').forEach(x=>x.classList.remove('active'));a.classList.add('active');
+function navOpen(v){var sd=document.querySelector('.side');if(!sd)return;sd.classList.toggle('open',v);$('#navOv').classList.toggle('on',v);}
+$('#navBtn')&&$('#navBtn').addEventListener('click',function(){navOpen(!document.querySelector('.side').classList.contains('open'));});
+$('#navOv')&&$('#navOv').addEventListener('click',function(){navOpen(false);});
+$$('#nav a').forEach(a=>a.addEventListener('click',()=>{navOpen(false);$$('#nav a').forEach(x=>x.classList.remove('active'));a.classList.add('active');
   const p=a.dataset.p;$$('.panel').forEach(x=>x.classList.remove('active'));$('#panel-'+p).classList.add('active');$('#ptitle').textContent=a.textContent;
   if(p==='accounts')renderAccounts();
   if(p==='notify')renderNotify();
