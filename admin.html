@@ -1097,7 +1097,7 @@ var SUBTAB='class';
 var STLAB={1:'신청',2:'대기',3:'확정',4:'완료',5:'취소',6:'환불요청',7:'환불완료',8:'오류',9:'초과'};
 var ST_MAX=9;  // 1(신청)은 더 쓰지 않는다 — 예전 데이터에만 남아 있다
 var KN_RECEIPT=1,KN_CONFIRM=2;
-var KNLAB={1:'접수',2:'확정'};
+var KNLAB={1:'접수',2:'발송'};  // 상태 컬럼의 '확정'과 헷갈려서 '발송'으로 쓴다
 function stColor(c){return {1:'#8a8a82',2:'#c98a2e',3:'#3c7d4f',4:'#4a4a44',5:'#c0392b',6:'#d35400',7:'#2e6da4',8:'#e74c3c',9:'#95a5a6'}[+c]||'#8a8a82';}
 function stOpts(cur){var o='';for(var k=1;k<=ST_MAX;k++){o+='<option value="'+k+'"'+(+cur===k?' selected':'')+'>'+k+'. '+STLAB[k]+'</option>';}return o;}
 function stBadge(c){c=c||1;return '<span class="stbadge" style="color:'+stColor(c)+'">'+STLAB[c]+'</span>';}
