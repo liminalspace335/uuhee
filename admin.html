@@ -1819,13 +1819,13 @@ function bkList(ds){
 function bkBranchOptions(){
   var menu=$('#bkBranchMenu');if(!menu)return;
   var list=(S.branches||[]);
-  if(bkBranchIds===null)bkBranchIds=list.map(function(b){return String(b.id);});   // 기본은 전부 선택
   menu.innerHTML=list.map(function(b){
-    var on=bkBranchIds.indexOf(String(b.id))>-1;
+    var on=(bkBranchIds===null)||bkBranchIds.indexOf(String(b.id))>-1;   // null = 전부 선택
     return '<label><input type="checkbox" data-bb="'+esc(b.id)+'"'+(on?' checked':'')+'>'+esc(b.name||'')+'</label>';
   }).join('')||'<label>등록된 지점이 없습니다.</label>';
   var btn=$('#bkBranchBtn');
-  if(btn)btn.textContent=(bkBranchIds.length===0?'지점 없음'
+  if(btn)btn.textContent=(bkBranchIds===null?'전체 지점'
+    :bkBranchIds.length===0?'지점 없음'
     :bkBranchIds.length>=list.length?'전체 지점'
     :bkBranchIds.length===1?((list.filter(function(b){return String(b.id)===bkBranchIds[0];})[0]||{}).name||'지점 1개')
     :bkBranchIds.length+'개 지점')+' ▾';
@@ -1877,8 +1877,11 @@ $('#bkBranchBtn')&&$('#bkBranchBtn').addEventListener('click',function(e){e.stop
 $('#bkBranchMenu')&&$('#bkBranchMenu').addEventListener('click',function(e){e.stopPropagation();});
 $('#bkBranchMenu')&&$('#bkBranchMenu').addEventListener('change',function(e){
   var cb=e.target;if(!cb.dataset||cb.dataset.bb==null)return;var id=String(cb.dataset.bb);
-  bkBranchIds=(bkBranchIds||[]).filter(function(x){return x!==id;});
+  var all=(S.branches||[]).map(function(b){return String(b.id);});
+  if(bkBranchIds===null)bkBranchIds=all;                       // 처음 손대는 순간에 펼친다
+  bkBranchIds=bkBranchIds.filter(function(x){return x!==id;});
   if(cb.checked)bkBranchIds.push(id);
+  if(bkBranchIds.length>=all.length)bkBranchIds=null;          // 다 켜면 다시 '전부'로
   renderBkCal();});
 document.addEventListener('click',function(){var el=$('#bkBranchSel');if(el)el.classList.remove('open');});
 $('#bkDayClose')&&$('#bkDayClose').addEventListener('click',function(){$('#bkDay').style.display='none';});
