@@ -525,12 +525,23 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
   var bnById=function(id){var L=(typeof S!=='undefined'&&S&&S.branches)||[];var b=L.filter(function(x){return String(x.id)===String(id);})[0];return b?s(b.name):'';};
   var noD=function(v){v=s(v);return /^data:/i.test(v)?'':v;};
   function pullSettings(){
+  // Supabase 는 한 번에 1000행까지만 준다. schedule 처럼 행이 계속 늘어나는 표는
+  // 그 상한에 걸려 뒷부분이 통째로 안 들어오고, 화면에는 '설정이 없는 날'처럼 보인다.
+  // (2026-12 기준 schedule 1112행 — 12월치가 전부 잘려 나갔음)
+  function pageAll(t){
+    var out=[],P=1000;
+    function loop(f){return sb.from(t).select('*').order('id').range(f,f+P-1).then(function(r){
+      if(r.error)return {data:null,error:r.error};
+      var rows=r.data||[];out=out.concat(rows);
+      return rows.length<P?{data:out,error:null}:loop(f+P);});}
+    return loop(0);
+  }
     return Promise.all([
       sb.from('site').select('*').limit(1), sb.from('legal').select('*').limit(1),
       sb.from('branches').select('*').order('ord'), sb.from('classes').select('*').order('ord'),
       sb.from('details').select('*').order('id'), sb.from('slots').select('*').order('id'),
       sb.from('partners').select('*').order('ord'), sb.from('photos').select('*').order('ord'),
-      sb.from('photo_folders').select('*').order('ord'), sb.from('schedule').select('*').order('id'),
+      sb.from('photo_folders').select('*').order('ord'), pageAll('schedule'),
       sb.from('holidays').select('*').order('id'),
       sb.from('concept_media').select('*').order('ord'), sb.from('class_branches').select('*')
     ]).then(function(r){
