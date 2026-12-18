@@ -37,12 +37,17 @@ create table if not exists branches (
   space_desc text
 );
 alter table branches add column if not exists space_desc text;
+alter table branches add column if not exists space_desc_en text;
+alter table branches add column if not exists name_en text;
+alter table branches add column if not exists addr_en text;
 
 -- 클래스
 create table if not exists classes (
   id bigint generated always as identity primary key,
   ord int, tag text, name text, descr text, active boolean, inquiry_only boolean
 );
+alter table classes add column if not exists name_en text;
+alter table classes add column if not exists desc_en text;
 
 -- 클래스별 운영 지점 (다대다)
 create table if not exists class_branches (

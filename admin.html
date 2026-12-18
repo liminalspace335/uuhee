@@ -557,10 +557,10 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       S.conceptMedia=cm.map(function(m){return {id:m.id,url:s(m.url)};});
       if(site)S.pay={depositAmount:(site.deposit_amount==null?'':String(site.deposit_amount))};
       if(legal)S.legal={company:s(legal.company),ceo:s(legal.ceo),bizno:s(legal.bizno),mailorder:s(legal.mailorder),privacy:s(legal.privacy),addr:s(legal.addr),tel:s(legal.tel),email:s(legal.email),kakao:s(legal.kakao),hosting:s(legal.hosting),termsUrl:s(legal.terms_url),privacyUrl:s(legal.privacy_url),refundUrl:s(legal.refund_url)};
-      S.branches=br.map(function(b){return {id:b.id,name:s(b.name),phone:s(b.phone),addr:s(b.addr),map:s(b.map),hours:s(b.hours),ig:s(b.ig),fb:s(b.fb),lt:s(b.lt),spaceDesc:s(b.space_desc),transferLink:s(b.transfer_link),smartstoreLink:s(b.smartstore_link),payTransferOn:(b.pay_transfer_on!==false),paySmartstoreOn:(b.pay_smartstore_on!==false),payOnsiteOn:(b.pay_onsite_on!==false)};});
+      S.branches=br.map(function(b){return {id:b.id,name:s(b.name),nameEn:s(b.name_en),phone:s(b.phone),addr:s(b.addr),addrEn:s(b.addr_en),map:s(b.map),hours:s(b.hours),ig:s(b.ig),fb:s(b.fb),lt:s(b.lt),spaceDesc:s(b.space_desc),spaceDescEn:s(b.space_desc_en),transferLink:s(b.transfer_link),smartstoreLink:s(b.smartstore_link),payTransferOn:(b.pay_transfer_on!==false),paySmartstoreOn:(b.pay_smartstore_on!==false),payOnsiteOn:(b.pay_onsite_on!==false)};});
       // 마이그레이션 전(= branch_id 컬럼이 아직 없는 서버)에서도 동작하도록, id가 없으면 이름으로 찾는다.
       var bidOf=function(row,nameKey){if(row&&row.branch_id!=null)return String(row.branch_id);var nm=row?s(row[nameKey||'branch']):'';var b=(S.branches||[]).filter(function(x){return x.name===nm;})[0];return b?String(b.id):'';};
-      S.classes=cl.map(function(x){var brs=cb.filter(function(b){return b.class_id===x.id;}).map(function(b){return bidOf(b,'branch_name');}).filter(Boolean);return {id:x.id,order:x.ord,tag:s(x.tag),name:s(x.name),desc:s(x.descr),active:!!x.active,inquiryOnly:!!x.inquiry_only,branchIds:brs};});
+      S.classes=cl.map(function(x){var brs=cb.filter(function(b){return b.class_id===x.id;}).map(function(b){return bidOf(b,'branch_name');}).filter(Boolean);return {id:x.id,order:x.ord,tag:s(x.tag),name:s(x.name),nameEn:s(x.name_en),desc:s(x.descr),descEn:s(x.desc_en),active:!!x.active,inquiryOnly:!!x.inquiry_only,branchIds:brs};});
       // 클래스는 이름 문자열이 아니라 classId로 연결(조인)합니다. cls는 참고용으로만 남겨두고 매칭에는 쓰지 않습니다.
       S.details=de.map(function(d){return {id:d.id,classId:d.class_id,branchId:bidOf(d),size:s(d.size),price:(d.price==null?'':String(d.price)),discountType:s(d.discount_type),discountVal:(d.discount_val==null?'':String(d.discount_val)),desc:s(d.descr)};});
       S.slots=sl.map(function(x){return {id:x.id,classId:x.class_id,branchId:bidOf(x),time:s(x.stime),cap:(x.cap==null?'':String(x.cap))};});
@@ -639,8 +639,8 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     return {
       site:{one:{brand:s(st.brand),est:s(st.est),copy_year:s(st.copyYear),hero_img:noD(st.heroImg),concept_img:noD(st.conceptImg),deposit_amount:N(pay.depositAmount),notify_receipt_on:(st.notifyReceiptOn!==false),notify_confirm_on:(st.notifyConfirmOn!==false),notify_inquiry_on:(st.notifyInquiryOn!==false),pay_transfer_on:(st.payTransferOn!==false),pay_smartstore_on:(st.paySmartstoreOn!==false),pay_onsite_on:(st.payOnsiteOn!==false)}},
       legal:{one:{company:s(lg.company),ceo:s(lg.ceo),bizno:s(lg.bizno),mailorder:s(lg.mailorder),privacy:s(lg.privacy),addr:s(lg.addr),tel:s(lg.tel),email:s(lg.email),kakao:s(lg.kakao),hosting:s(lg.hosting),terms_url:s(lg.termsUrl),privacy_url:s(lg.privacyUrl),refund_url:s(lg.refundUrl)}},
-      branches:{list:S.branches||[],row:function(b,i){return {ord:i,name:s(b.name),phone:s(b.phone),addr:s(b.addr),map:s(b.map),hours:s(b.hours),ig:s(b.ig),fb:s(b.fb),lt:s(b.lt),space_desc:s(b.spaceDesc),transfer_link:s(b.transferLink),smartstore_link:s(b.smartstoreLink),pay_transfer_on:(b.payTransferOn!==false),pay_smartstore_on:(b.paySmartstoreOn!==false),pay_onsite_on:(b.payOnsiteOn!==false)};}},
-      classes:{list:S.classes||[],row:function(x,i){return {ord:(x.order!=null?x.order:i),tag:s(x.tag),name:s(x.name),descr:s(x.desc),active:!!x.active,inquiry_only:!!x.inquiryOnly};}},
+      branches:{list:S.branches||[],row:function(b,i){return {ord:i,name:s(b.name),name_en:s(b.nameEn),phone:s(b.phone),addr:s(b.addr),addr_en:s(b.addrEn),map:s(b.map),hours:s(b.hours),ig:s(b.ig),fb:s(b.fb),lt:s(b.lt),space_desc:s(b.spaceDesc),space_desc_en:s(b.spaceDescEn),transfer_link:s(b.transferLink),smartstore_link:s(b.smartstoreLink),pay_transfer_on:(b.payTransferOn!==false),pay_smartstore_on:(b.paySmartstoreOn!==false),pay_onsite_on:(b.payOnsiteOn!==false)};}},
+      classes:{list:S.classes||[],row:function(x,i){return {ord:(x.order!=null?x.order:i),tag:s(x.tag),name:s(x.name),name_en:s(x.nameEn),descr:s(x.desc),desc_en:s(x.descEn),active:!!x.active,inquiry_only:!!x.inquiryOnly};}},
       details:{list:S.details||[],row:function(d){return {branch_id:N(d.branchId),branch:bnById(d.branchId),class_id:(d.classId===''||d.classId==null?null:N(d.classId)),cls:cnById(d.classId),size:s(d.size),price:N(d.price),discount_type:s(d.discountType),discount_val:N(d.discountVal),descr:s(d.desc)};}},
       slots:{list:S.slots||[],row:function(x){return {branch_id:N(x.branchId),branch:bnById(x.branchId),class_id:(x.classId===''||x.classId==null?null:N(x.classId)),cls:cnById(x.classId),stime:s(x.time),cap:N(x.cap)};}},
       partners:{list:S.partners||[],row:function(p,i){return {ord:(p.order!=null?p.order:i),name:s(p.name),logo:noD(p.logo),cover:!!p.cover,link:s(p.link)};}},
@@ -1760,7 +1760,8 @@ function renderSpaceUploader(){
   if(!box._wired){box._wired=1;
     box.addEventListener('input',function(e){var t=e.target;
       if(t.dataset.pi!=null&&t.dataset.pc&&t.type!=='file'){S.photos[+t.dataset.pi][t.dataset.pc]=t.value;}
-      else if(t.dataset.bsd!=null){S.branches[+t.dataset.bsd].spaceDesc=t.value;}});
+      else if(t.dataset.bsd!=null){S.branches[+t.dataset.bsd].spaceDesc=t.value;}
+      else if(t.dataset.bsde!=null){S.branches[+t.dataset.bsde].spaceDescEn=t.value;}});
     box.addEventListener('change',function(e){var t=e.target;
       if(t.dataset.pup!=null){var f=t.files[0];if(!f)return;var gi=+t.dataset.pup;if(window.__cloud&&window.__cloud.uploadFile){window.__cloud.uploadFile(f).then(function(u){S.photos[gi].img=u;renderSpaceUploader();}).catch(function(er){alert('업로드 실패: '+(er.message||er));});}else{var r=new FileReader();r.onload=function(){S.photos[gi].img=r.result;renderSpaceUploader();};r.readAsDataURL(f);}}
       else if(t.dataset.pck!=null){S.photos[+t.dataset.pck].cover=t.checked;}});
@@ -1777,6 +1778,7 @@ function renderSpaceUploader(){
     var ps=[];(S.photos||[]).forEach(function(p,gi){if((p.category||'')==='공간'&&(p.folder||'')===b.name)ps.push({p:p,gi:gi});});
     html+='<div class="pf-block"><div class="pf-head">▸ '+esc(b.name)+' <span style="color:var(--ink-soft);font-weight:400">· '+ps.length+'장</span></div>';
     html+='<label class="lg-f" style="display:block;margin:8px 0 12px"><span>공간 설명</span><textarea data-bsd="'+bi+'" rows="2" style="width:100%">'+esc(b.spaceDesc||'')+'</textarea></label>';
+    html+='<label class="lg-f" style="display:block;margin:8px 0 12px"><span>공간 설명(EN)</span><textarea data-bsde="'+bi+'" rows="3" style="width:100%">'+esc(b.spaceDescEn||'')+'</textarea></label>';
     html+='<table class="pf-table"><thead><tr><th>이미지</th><th>제목</th><th>대표</th><th>순서</th><th></th></tr></thead><tbody>';
     if(!ps.length)html+='<tr><td colspan="5" class="empty">사진이 없습니다. 아래 + 버튼으로 추가하세요.</td></tr>';
     ps.forEach(function(o){var p=o.p,gi=o.gi;
