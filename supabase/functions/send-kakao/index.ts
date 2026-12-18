@@ -211,7 +211,8 @@ Deno.serve(async (req) => {
           "#{매장연락처}": fmtPhone(br?.phone),
           "#{이름}": a.name || "-",
           "#{연락처}": fmtPhone(a.phone),
-          "#{지점명}": a.branch || "-",
+          // 문구가 "유유히 #{지점명}점" 이라 지점 이름 앞의 "유유히"는 뗀다.
+          "#{지점명}": String(a.branch || "-").replace(/^유유히\s*/, ""),
           "#{일자}": a.sdate || "-",
           "#{시간}": a.stime || "-",
           "#{클래스명}": a.cls || "-",
