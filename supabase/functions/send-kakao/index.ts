@@ -41,10 +41,10 @@ const SOLAPI_SENDER_NUMBER = Deno.env.get("SOLAPI_SENDER_NUMBER");
 
 const PFID = "KA01PF260721081535097q1VDJEItaUC";
 const TEMPLATES: Record<string, string> = {
-  "app-receipt-transfer": "KA01TP260721095102897LFlRkehGeC6",
-  "app-receipt-onsite": "KA01TP260721095033489mCFW1WiQ2qY",
+  "app-receipt-transfer": "KA01TP261218121935260eHKlGTaTLG3",
+  "app-receipt-onsite": "KA01TP261218123653475I6IgyNEk7MV",
   "app-receipt-smartstore": "KA01TP260721094950973qcaOpCnJgC2",
-  "app-confirm": "KA01TP2607210952438004cm0qtdO03k",
+  "app-confirm": "KA01TP26121812450394284fIMt5bVVy",
   "inquiry-receipt": "KA01TP260721095352213nbtPJ5jNnXG",
 };
 
