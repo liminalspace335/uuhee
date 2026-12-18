@@ -9,6 +9,9 @@
 
 begin;
 
+-- 예약금을 보내는 사람 이름. 신청자와 다를 수 있어 입금 자동매칭이 이 이름으로도 찾는다.
+alter table public.applications add column if not exists depositor text;
+
 -- ---------- 정원·운영일 (고객 신청과 어드민 직접 추가 모두에 적용) ----------
 create or replace function public.uuhee_check_application_capacity()
 returns trigger
@@ -64,11 +67,13 @@ create trigger trg_uuhee_check_application_capacity before insert on public.appl
   for each row execute function public.uuhee_check_application_capacity();
 
 -- ---------- 고객 신청 접수 ----------
+-- 인자가 늘면 예전 함수가 따로 남아 어느 쪽을 부를지 모호해진다 — 먼저 지운다.
+drop function if exists public.uuhee_submit_application(text,text,text,text,text,integer,text,text,text,text,numeric,text,integer,jsonb,bigint,bigint);
 create or replace function public.uuhee_submit_application(
   p_branch text, p_cls text, p_size text, p_sdate text, p_stime text, p_people integer,
   p_name text, p_phone text, p_email text, p_msg text, p_estimate numeric, p_pay_method text,
   p_status integer default 1, p_items jsonb default '[]'::jsonb,
-  p_class_id bigint default null, p_branch_id bigint default null)
+  p_class_id bigint default null, p_branch_id bigint default null, p_depositor text default null)
 returns bigint
 language plpgsql
 security definer
@@ -140,9 +145,10 @@ begin
   end if;
 
   insert into applications(branch, cls, size, sdate, stime, people, name, phone, email, msg,
-                           estimate, pay_method, status, class_id, branch_id)
+                           estimate, pay_method, status, class_id, branch_id, depositor)
   values (v_branch, v_cls, v_size, p_sdate, p_stime, p_people, left(trim(p_name), 100), p_phone,
-          left(p_email, 200), left(p_msg, 2000), v_total, p_pay_method, 2, v_class_id, v_branch_id)
+          left(p_email, 200), left(p_msg, 2000), v_total, p_pay_method, 2, v_class_id, v_branch_id,
+          left(coalesce(nullif(trim(p_depositor), ''), trim(p_name)), 100))
   returning id into new_id;
 
   insert into application_items(application_id, size, qty)
@@ -153,10 +159,13 @@ begin
   return new_id;
 end;
 $function$;
+grant execute on function public.uuhee_submit_application(text,text,text,text,text,integer,text,text,text,text,numeric,text,integer,jsonb,bigint,bigint,text) to anon, authenticated;
 
 -- ---------- 함수를 거치지 않는 직접 쓰기 차단 ----------
 -- 로그인한 어드민은 applications_admin / application_items_admin 정책으로 그대로 쓸 수 있다.
 drop policy if exists applications_insert on public.applications;
 drop policy if exists application_items_insert on public.application_items;
+
+notify pgrst, 'reload schema';
 
 commit;

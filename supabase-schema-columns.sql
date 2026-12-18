@@ -125,6 +125,7 @@ create table if not exists applications (
 alter table applications add column if not exists status int default 1;
 alter table applications add column if not exists pay_method text;
 alter table applications add column if not exists memo text;
+alter table applications add column if not exists depositor text;   -- 예약금을 보내는 사람 이름
 
 -- 신청건의 용량별 수량 (일대다)
 create table if not exists application_items (
