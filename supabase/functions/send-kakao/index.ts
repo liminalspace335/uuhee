@@ -196,7 +196,19 @@ Deno.serve(async (req) => {
           qty[it.size] = it.qty;
         });
         const amt = a.estimate == null ? 0 : Math.round(Number(a.estimate));
+        // 입금액: 현장결제는 예약금(어드민이 정한 값 우선, 총액을 넘지 않게), 그 외는 전액 — admin.html depositOf() 와 같은 규칙.
+        const { data: site } = await admin.from("site").select("deposit_amount").eq("id", "uuhee").maybeSingle();
+        const { data: br } = await admin.from("branches").select("phone").eq("id", a.branch_id).maybeSingle();
+        const dep = Math.round(Number(site?.deposit_amount) || 0);
+        const payNow = a.deposit != null
+          ? Math.round(Number(a.deposit))
+          : variant === "onsite"
+          ? (amt > 0 ? Math.min(dep, amt) : dep)
+          : amt;
         const variables = {
+          "#{입금자명}": a.depositor || a.name || "-",
+          "#{입금액}": payNow.toLocaleString(),
+          "#{매장연락처}": fmtPhone(br?.phone),
           "#{이름}": a.name || "-",
           "#{연락처}": fmtPhone(a.phone),
           "#{지점명}": a.branch || "-",
