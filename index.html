@@ -395,6 +395,7 @@ footer{background:var(--bg);color:var(--ink);border-top:1px solid var(--line);pa
 .opt-list.collapsed .opt:not(.sel){display:none}
 .opt-list.collapsed .opt.sel{position:relative}
 .opt-list.collapsed .opt.sel::after{content:"변경하려면 클릭";position:absolute;top:50%;right:16px;transform:translateY(-50%);font-size:11px;letter-spacing:.04em;color:#C9C6BD}
+html[lang="en"] .opt-list.collapsed .opt.sel::after{content:"Change"}
 .est-total{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 .est-total .et-k{font-size:13px;color:var(--ink-soft);letter-spacing:.02em}
 .est-total .et-v{font-size:19px;font-weight:500;color:var(--ink)}
@@ -1513,11 +1514,100 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     "부드러운 망고의 달콤함과 열대과일 특유의 청량감, 상큼함이 더해져 누구나 편하게 즐길 수 있는 과일주입니다.":"Soft mango sweetness with tropical freshness — an easy-drinking fruit infusion.",
     "장미와 로즈마리가 고급스럽고 매력적인 느낌을 주며, 탄산수를 더하면 로제 스파클링 와인같은 로맨틱한 색을 내 특별한 날을 기념할 때 마시기 좋습니다.":"Rose and rosemary give it an elegant character; add sparkling water for a romantic rosé hue — perfect for special days.",
     "야관문이라고도 불리는 비수리를 활용해 만든 약초주로, 시나몬의 향이 더해져 위스키처럼 깊고 묵직한 풍미를 가집니다. 기력에 좋아 선물로도 좋습니다.":"An herbal infusion of bush clover with cinnamon — deep and weighty like whisky, and a fine gift."});
+  Object.assign(I18N,{
+    "프로그램": "Program",
+    "기업 · 단체 · 출강 · 특강 문의": "Corporate · Group · On-site · Special",
+    "어떤 문의인가요?": "What is your inquiry about?",
+    "브랜드 콜라보·기업 선물·임직원 워크숍": "Brand collaborations, corporate gifts, employee workshops",
+    "모임·동호회 등 단체 인원 맞춤": "Tailored for gatherings, clubs and other groups",
+    "원하는 장소로 찾아가는 클래스": "We bring the class to your location",
+    "시즌·테마 특별 클래스·심화 과정": "Seasonal, themed and advanced classes",
+    "인원 · 규모 (선택)": "Group size (optional)",
+    "방문 정보": "Visit",
+    "신청자 정보": "Your details",
+    "확인": "Review",
+    "결제": "Payment",
+    "← 이전": "← Back",
+    "결제 페이지로 이동": "Go to payment",
+    "결제 금액": "Amount",
+    "계좌이체": "Bank transfer",
+    "안내 링크에서 전액 입금": "Pay the full amount via the link provided",
+    "스마트스토어 카드 결제": "Card (Naver Smart Store)",
+    "스마트스토어 카드결제": "Card (Naver Smart Store)",
+    "네이버 스마트스토어에서 카드로 결제": "Pay by card on Naver Smart Store",
+    "현장 결제": "Pay on site",
+    "예약금 입금 후 잔액은 방문 시 현장 카드 결제": "Transfer a deposit now, pay the balance by card at your visit",
+    "결제 방법을 선택해 주세요.": "Please choose a payment method.",
+    "계좌이체로 결제 금액 전액을 입금해 주세요. 신청이 접수되면 안내 링크가 새 창으로 열립니다.": "Please transfer the full amount. The payment link opens in a new window once your booking is received.",
+    "네이버 스마트스토어에서 카드로 결제해 주세요. 신청이 접수되면 스마트스토어가 새 창으로 열립니다.": "Please pay by card on Naver Smart Store. It opens in a new window once your booking is received.",
+    "예약금": "Deposit",
+    "잔액": "Balance",
+    "/ 이체": "/ transfer",
+    "/ 현장 결제": "/ on site",
+    "예약금 입금이 확인되면 예약이 확정됩니다. 잔액은 방문 시 현장에서 카드로 결제하시거나, 예약금을 환불받으신 뒤 전액을 현장에서 결제하실 수도 있습니다. 신청이 접수되면 예약금 입금 안내 링크가 새 창으로 열립니다.": "Your booking is confirmed once we receive the deposit. At your visit, pay the balance by card, or have the deposit refunded and pay the full amount on site. The deposit link opens in a new window once your booking is received.",
+    "아직 결제 링크가 준비되지 않았습니다. 매장으로 문의해 주세요.": "The payment link is not ready yet. Please contact the store.",
+    "접수하는 중…": "Submitting…",
+    "계좌이체 입금 확인 후 예약이 확정되면 안내드립니다.": "We'll notify you once your transfer is received and your booking is confirmed.",
+    "스마트스토어 결제 확인 후 예약이 확정되면 안내드립니다.": "We'll notify you once your payment is received and your booking is confirmed.",
+    "예약금 입금 확인 후 예약이 확정됩니다. 잔액은 방문 시 현장에서 카드로 결제해 주세요.": "Your booking is confirmed once we receive the deposit. Please pay the balance by card at your visit.",
+    "결제(입금) 확인 후 예약이 확정되면 안내드립니다.": "We'll notify you once your payment is received and your booking is confirmed.",
+    "결제 페이지 다시 열기 ↗": "Reopen payment page ↗",
+    "결제 페이지 열기 ↗": "Open payment page ↗",
+    "지난 날짜입니다": "This date has passed",
+    "휴무일": "Closed",
+    "운영하지 않는 날입니다": "No classes on this date",
+    "500ml 수량은 신청 인원 수 이상이어야 합니다.": "You need at least one 500ml bottle per person.",
+    "선택한 시간의 잔여 좌석보다 인원이 많습니다. 인원을 줄이거나 다른 시간을 선택해 주세요.": "Not enough seats left at this time. Please reduce the number of people or choose another time.",
+    "연락처 형식이 올바르지 않습니다. (예: 010-0000-0000)": "Invalid phone number. (e.g. 010-0000-0000)",
+    "서버에 연결하지 못해 접수되지 않았습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.": "Not submitted: we couldn't reach the server. Please check your connection and try again.",
+    "죄송합니다, 방금 다른 예약으로 자리가 찼습니다. 다른 시간을 선택해 주세요.": "Sorry, the seats were just taken. Please choose another time.",
+    "문의 접수 중 서버 저장에 문제가 발생했습니다. 확인을 위해 매장으로 연락해 주세요.": "There was a problem saving your inquiry. Please contact the store to confirm.",
+    "문의 접수 중 오류가 발생했습니다. 확인을 위해 매장으로 연락해 주세요.": "There was an error sending your inquiry. Please contact the store to confirm.",
+    "500ml는 인원 수 이상 선택해 주세요.": "You need at least one 500ml bottle per person.",
+    "가격이 변경되었습니다. 새로고침한 뒤 다시 신청해 주세요.": "The price has changed. Please refresh and book again.",
+    "선택하신 날짜·시간은 운영하지 않습니다. 다른 날짜를 선택해 주세요.": "No class at the selected date and time. Please choose another date.",
+    "선택하신 날짜는 휴무일로 지정되어 신청할 수 없습니다.": "We are closed on the selected date.",
+    "수량을 확인해 주세요.": "Please check the quantity.",
+    "이 지점에서 선택할 수 없는 용량입니다. 새로고침한 뒤 다시 선택해 주세요.": "This size is not available at this branch. Please refresh and choose again.",
+    "이름과 연락처를 확인해 주세요.": "Please check your name and phone.",
+    "이미 지난 날짜·시간입니다. 다른 시간을 선택해 주세요.": "This date and time has passed. Please choose another time.",
+    "인원을 확인해 주세요.": "Please check the number of people.",
+    "지금은 신청을 받지 않는 클래스입니다. 새로고침한 뒤 다시 선택해 주세요.": "This class is not open for booking. Please refresh and choose again."
+  });
+  /* 숫자가 끼어 있어 통째로는 못 찾는 글 */
+  var I18N_RE=[
+    [/^최소 (\d+)병$/,'min. $1'],
+    [/^(\d+)명$/,'$1'],
+    [/^(\d\d:\d\d) · 잔여 (\d+)석(?: \((지난 시간|마감)\))?$/,function(m,t,n,x){return t+' · '+n+' left'+(x?(x==='마감'?' (full)':' (past)'):'');}],
+    [/^([\d,]+)원 예약금 결제하기$/,'Pay ₩$1 deposit'],
+    [/^([\d,]+)원 결제하기$/,'Pay ₩$1'],
+    [/^\S+ \d+병(, \S+ \d+병)*$/,function(m){return m.replace(/ (\d+)병/g,' × $1');}],
+    [/^아래 버튼을 눌러 결제를 진행해 주세요\. (.+)$/,function(m,r){return 'Please tap the button below to pay. '+(tr(r)||r);}],
+    [/^선택하신 시간은 방금 정원이 마감되었습니다\(잔여 (\d+)석\)\. 다른 시간을 선택해 주세요\.$/,'This time just filled up ($1 seats left). Please choose another time.']];
+  function tr(k){
+    if(Object.prototype.hasOwnProperty.call(I18N,k))return I18N[k];
+    for(var i=0;i<I18N_RE.length;i++)if(I18N_RE[i][0].test(k))return k.replace(I18N_RE[i][0],I18N_RE[i][1]);
+    return '';
+  }
+  function trNode(n){
+    var raw=n.nodeValue,k=raw&&raw.trim(),p=n.parentNode;if(!k||!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))return;
+    var en=(p.getAttribute&&p.getAttribute('data-en'))||tr(k);if(!en||en===k)return;
+    if(p.nodeName==='OPTION'&&!p.hasAttribute('value'))p.setAttribute('value',k); // 보이는 글만 바꾸고, 접수되는 값은 한글 그대로
+    window.__i18nSnap.push([n,raw]);n.nodeValue=raw.replace(k,function(){return en;});
+  }
+  function trTree(root){
+    if(root.nodeType===3)return trNode(root);
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n;while(n=w.nextNode())trNode(n);
+  }
+  // 신청창처럼 나중에 그려지는 글도 영어를 유지한다. 예전에는 첫 화면만 번역해 지점을 고르는 순간 한글로 돌아왔다.
+  new MutationObserver(function(ms){if(!window.__i18nSnap)return;
+    ms.forEach(function(m){m.addedNodes.forEach(trTree);});}).observe(document.body,{childList:true,subtree:true});
+  function say(m){window.alert((window.__i18nSnap&&tr(String(m)))||m);}
   function applyI18n(lang){
     var EN=lang==='en';
     if(EN){ try{var SS=JSON.parse(localStorage.getItem('uuhee_settings')||'{}'),put=function(ko,en){ko=(ko||'').trim();en=(en||'').trim();if(ko&&en)I18N[ko]=en;}; // 화면 글은 앞뒤 공백을 떼고 찾는다
       (SS.classes||[]).forEach(function(c){put(c.name,c.nameEn);put(c.desc,c.descEn);});(SS.branches||[]).forEach(function(b){put(b.name,b.nameEn);put(b.addr,b.addrEn);put(b.spaceDesc,b.spaceDescEn);});(SS.details||[]).forEach(function(d){put(d.desc,d.descEn);});}catch(_e){}
-      if(!window.__i18nSnap){window.__i18nSnap=[];var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null);var n;while(n=w.nextNode()){var raw=n.nodeValue,k=raw&&raw.trim();if(k&&I18N[k]){window.__i18nSnap.push([n,raw]);n.nodeValue=raw.replace(k,function(){return I18N[k];});}}}
+      if(!window.__i18nSnap){window.__i18nSnap=[];trTree(document.body);}
       document.querySelectorAll('[placeholder]').forEach(function(el){var p=el.getAttribute('placeholder');if(p&&I18N[p.trim()]){if(el.__ph==null)el.__ph=p;el.setAttribute('placeholder',I18N[p.trim()]);}});
       document.documentElement.lang='en';
     } else {
@@ -1550,7 +1640,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     const isValidPhone=function(v){return /^01[0-9]-\d{3,4}-\d{4}$/.test(v||'');};
     const nowKST=function(){return new Date(Date.now()+9*3600000);}; // Date.now()는 타임존과 무관한 절대시각이므로 +9시간만 더하면 한국시간(UTC+9) 벽시계 값을 getUTC*()로 바로 읽을 수 있음
     const todayKST=function(){var k=nowKST();return k.getUTCFullYear()+'-'+String(k.getUTCMonth()+1).padStart(2,'0')+'-'+String(k.getUTCDate()).padStart(2,'0');};
-    const populateClasses=function(branchId){var list=modal.querySelector('.opt-list[data-field="class"]');if(!list)return;var S=SET();var cs=(S.classes||[]).filter(function(c){return c.name&&c.active&&(!branchId||(Array.isArray(c.branchIds)?c.branchIds.indexOf(String(branchId))>-1:true));});if(!cs.length)return;list.innerHTML=cs.map(function(c){return '<div class="opt" data-val="'+E(c.name)+'" data-cid="'+E(c.id)+'"><div><div class="ti">'+E(c.name)+'</div>'+(c.desc?'<div class="de">'+E(c.desc)+'</div>':'')+'</div></div>';}).join('');var keep=data.class;data.class='';data.classId='';if(keep){list.querySelectorAll('.opt').forEach(function(o){if(o.dataset.val===keep){o.classList.add('sel');data.class=keep;data.classId=o.dataset.cid||'';}});}if(!data.class){var first=list.querySelector('.opt');if(first){first.classList.add('sel');data.class=first.dataset.val||'';data.classId=first.dataset.cid||'';}}};const buildSizeQty=function(){var box=document.getElementById('sizeQty');if(!box)return;var S=SET();var dets=(S.details||[]).filter(function(d){return String(d.classId)===String(data.classId)&&d.size&&(!data.branchId||!d.branchId||String(d.branchId)===String(data.branchId));});var seen={},uniq=[];dets.forEach(function(d){if(!seen[d.size]){seen[d.size]=1;uniq.push(d);}});if(!uniq.length){box.innerHTML='';return;}var people=parseInt(data.people||'1',10)||1;box.innerHTML='<div class="glabel">용량별 수량</div>'+uniq.map(function(d){var is500=/500/.test(d.size);var cur=(data.qty&&data.qty[d.size]!=null)?data.qty[d.size]:(is500?people:0);return '<div class="qrow"><div class="qinfo"><span class="qsz">'+E(d.size)+'</span><span class="qnote">'+(is500?('최소 '+people+'병'):'선택')+'</span></div><input type="number" class="qinput" '+(is500?('min="'+people+'" value="'+people+'"'):('min="0" value="'+cur+'"'))+' data-qty="'+E(d.size)+'"></div>';}).join('')+'<div class="est-total" id="estTotal"></div>';updateEstimate();};
+    const populateClasses=function(branchId){var list=modal.querySelector('.opt-list[data-field="class"]');if(!list)return;var S=SET();var cs=(S.classes||[]).filter(function(c){return c.name&&c.active&&(!branchId||(Array.isArray(c.branchIds)?c.branchIds.indexOf(String(branchId))>-1:true));});if(!cs.length)return;list.innerHTML=cs.map(function(c){return '<div class="opt" data-val="'+E(c.name)+'" data-cid="'+E(c.id)+'"><div><div class="ti">'+E(c.name)+'</div>'+(c.desc?'<div class="de">'+E(c.desc)+'</div>':'')+'</div></div>';}).join('');var keep=data.class;data.class='';data.classId='';if(keep){list.querySelectorAll('.opt').forEach(function(o){if(o.dataset.val===keep){o.classList.add('sel');data.class=keep;data.classId=o.dataset.cid||'';}});}if(!data.class){var first=list.querySelector('.opt');if(first){first.classList.add('sel');data.class=first.dataset.val||'';data.classId=first.dataset.cid||'';}}};const buildSizeQty=function(){var box=document.getElementById('sizeQty');if(!box)return;var S=SET();var dets=(S.details||[]).filter(function(d){return String(d.classId)===String(data.classId)&&d.size&&(!data.branchId||!d.branchId||String(d.branchId)===String(data.branchId));});var seen={},uniq=[];dets.forEach(function(d){if(!seen[d.size]){seen[d.size]=1;uniq.push(d);}});if(!uniq.length){box.innerHTML='';return;}var people=parseInt(data.people||'1',10)||1;box.innerHTML='<div class="glabel">용량별 수량</div>'+uniq.map(function(d){var is500=/500/.test(d.size);var cur=(data.qty&&data.qty[d.size]!=null)?data.qty[d.size]:(is500?people:0);return '<div class="qrow"><div class="qinfo"><span class="qsz">'+E(d.size)+'</span><span class="qnote"'+(is500?'':' data-en="Optional"')+'>'+(is500?('최소 '+people+'병'):'선택')+'</span></div><input type="number" class="qinput" '+(is500?('min="'+people+'" value="'+people+'"'):('min="0" value="'+cur+'"'))+' data-qty="'+E(d.size)+'"></div>';}).join('')+'<div class="est-total" id="estTotal"></div>';updateEstimate();};
     const priceFor=function(size){var S=SET();var d=(S.details||[]).filter(function(x){return String(x.classId)===String(data.classId)&&x.size===size&&(!data.branchId||!x.branchId||String(x.branchId)===String(data.branchId));})[0];return d?(Number(d.price)||0):0;};
     const updateEstimate=function(){var box=document.getElementById('sizeQty');var et=document.getElementById('estTotal');if(!box||!et)return;var total=0,any=false;box.querySelectorAll('[data-qty]').forEach(function(inp){var sz=inp.dataset.qty;var q=parseInt(inp.value||'0',10)||0;var pr=priceFor(sz);if(pr>0)any=true;total+=q*pr;});data.estimate=total;railAmt();et.innerHTML=any?('<span class="et-k">결제 예상금액</span><span class="et-v">\u20a9'+total.toLocaleString()+'</span>'):'<span class="et-k">결제 예상금액</span><span class="et-v" style="font-size:13px;color:var(--ink-soft)">가격 협의</span>';};
     const renderTimes=function(bk){var ts=modal.querySelector('select[data-field="time"]');if(!ts)return;var S=SET();var rows=[];var key=data.branchId+'|'+data.date;var hol=(S.holidays||[]).indexOf(key)>-1;var gone=data.date&&data.date<todayKST();if(data.date&&!gone&&!hol&&S.schedule&&S.schedule[key]){rows=S.schedule[key].filter(function(r){return String(r.classId)===String(data.classId)&&r.time;});}/* 날짜별 운영에 없는 날은 받지 않는다 — 예전엔 기본 시간대로 떨어져서 '비어 있는 날'에도 신청이 들어왔다 */var seen={},uniq=[];rows.forEach(function(r){if(!seen[r.time]){seen[r.time]=1;uniq.push(r);}});uniq.sort(function(a,b){return a.time<b.time?-1:1;});var cur=data.time;if(!uniq.length){ts.innerHTML=gone?'<option value="">지난 날짜입니다</option>':hol?'<option value="">휴무일</option>':'<option value="">운영하지 않는 날입니다</option>';data.time='';return;}
@@ -1706,11 +1796,11 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       var pn=document.getElementById('payerName');data.depositor=pn.value.trim();
       if(!data.depositor){pn.scrollIntoView({block:'center'});return err('payer');}
       var link=payLinkFor(data.pay);
-      if(!link){alert('아직 결제 링크가 준비되지 않았습니다. 매장으로 문의해 주세요.');return;}
+      if(!link){say('아직 결제 링크가 준비되지 않았습니다. 매장으로 문의해 주세요.');return;}
       btn.disabled=true;btn.textContent='접수하는 중…';data.payMethod=data.pay;
       finalizeApp().then(function(r){
         btn.disabled=false;btn.textContent=payButtonLabel();
-        if(!r.ok){alert(r.message||'죄송합니다, 방금 다른 예약으로 자리가 찼습니다. 다른 시간을 선택해 주세요.');step=3;return render();}
+        if(!r.ok){say(r.message||'죄송합니다, 방금 다른 예약으로 자리가 찼습니다. 다른 시간을 선택해 주세요.');step=3;return render();}
         BOOKED={};
         // 접수가 된 뒤에만 결제창을 연다 — 먼저 열면 자리가 없어 거절된 고객도 돈을 보낼 수 있다.
         // 브라우저가 자동 열기를 막으면(win=null) 완료 화면의 버튼으로 연다.
@@ -1749,8 +1839,8 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       var grec={type:st.dataset.val,branch:sb.dataset.val,branchId:(sb.dataset.bid||''),company:c,name:n,phone:p,email:gm.querySelector('[data-field="gemail"]').value,size:gm.querySelector('[data-field="gsize"]').value,msg:gm.querySelector('[data-field="gmsg"]').value};
       var done=function(){document.getElementById('groupForm').style.display='none';document.getElementById('groupFoot').style.display='none';document.getElementById('groupDone').style.display='block';gsBtn.disabled=false;};
       if(window.__cloud){
-        try{window.__cloud.insertInquiry(grec).then(function(r){if(r&&r.error){console.warn(r.error);alert('문의 접수 중 서버 저장에 문제가 발생했습니다. 확인을 위해 매장으로 연락해 주세요.');}else if(r&&r.data!=null){try{window.__cloud.sendKakaoInquiryReceipt(r.data).catch(function(e){console.warn('카톡 문의접수안내 발송 실패',e);});}catch(e){console.warn(e);}}done();}).catch(function(e){console.warn(e);alert('문의 접수 중 오류가 발생했습니다. 확인을 위해 매장으로 연락해 주세요.');done();});}catch(e){done();}
-      }else{gsBtn.disabled=false;alert('서버에 연결하지 못해 접수되지 않았습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');}
+        try{window.__cloud.insertInquiry(grec).then(function(r){if(r&&r.error){console.warn(r.error);say('문의 접수 중 서버 저장에 문제가 발생했습니다. 확인을 위해 매장으로 연락해 주세요.');}else if(r&&r.data!=null){try{window.__cloud.sendKakaoInquiryReceipt(r.data).catch(function(e){console.warn('카톡 문의접수안내 발송 실패',e);});}catch(e){console.warn(e);}}done();}).catch(function(e){console.warn(e);say('문의 접수 중 오류가 발생했습니다. 확인을 위해 매장으로 연락해 주세요.');done();});}catch(e){done();}
+      }else{gsBtn.disabled=false;say('서버에 연결하지 못해 접수되지 않았습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');}
     });
     window.__openGroup=function(presetType,presetBranch){
       document.getElementById('groupForm').style.display='';document.getElementById('groupFoot').style.display='flex';document.getElementById('groupDone').style.display='none';
@@ -1781,8 +1871,8 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       var irec={type:type,volume:vol.value||'',branch:sb.dataset.val,branchId:(sb.dataset.bid||''),company:c,name:n,phone:p,email:f.querySelector('[data-field="iemail"]').value,msg:f.querySelector('[data-field="imsg"]').value};
       var done=function(){f.style.display='none';document.getElementById('inqDone').style.display='block';inqBtn.disabled=false;};
       if(window.__cloud){
-        try{window.__cloud.insertInquiry(irec).then(function(r){if(r&&r.error){console.warn(r.error);alert('문의 접수 중 서버 저장에 문제가 발생했습니다. 확인을 위해 매장으로 연락해 주세요.');}else if(r&&r.data!=null){try{window.__cloud.sendKakaoInquiryReceipt(r.data).catch(function(e){console.warn('카톡 문의접수안내 발송 실패',e);});}catch(e){console.warn(e);}}done();}).catch(function(e){console.warn(e);alert('문의 접수 중 오류가 발생했습니다. 확인을 위해 매장으로 연락해 주세요.');done();});}catch(e){done();}
-      }else{inqBtn.disabled=false;alert('서버에 연결하지 못해 접수되지 않았습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');}
+        try{window.__cloud.insertInquiry(irec).then(function(r){if(r&&r.error){console.warn(r.error);say('문의 접수 중 서버 저장에 문제가 발생했습니다. 확인을 위해 매장으로 연락해 주세요.');}else if(r&&r.data!=null){try{window.__cloud.sendKakaoInquiryReceipt(r.data).catch(function(e){console.warn('카톡 문의접수안내 발송 실패',e);});}catch(e){console.warn(e);}}done();}).catch(function(e){console.warn(e);say('문의 접수 중 오류가 발생했습니다. 확인을 위해 매장으로 연락해 주세요.');done();});}catch(e){done();}
+      }else{inqBtn.disabled=false;say('서버에 연결하지 못해 접수되지 않았습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');}
     });
   })();
 
