@@ -428,7 +428,7 @@ footer{background:var(--bg);color:var(--ink);border-top:1px solid var(--line);pa
 .modal-done .check{font-size:40px;color:var(--gold)}
 .modal-done h3{font-size:22px;font-weight:400;letter-spacing:-.015em;margin:12px 0 8px;font-family:'Noto Serif KR',serif}
 .done-reopen{margin-top:14px;font-size:13px;color:var(--ink-soft)}
-.done-reopen a{color:var(--gold-ink);text-decoration:underline}
+.done-reopen a{display:inline-block;padding:13px 26px;border-radius:999px;background:var(--ink);color:#fff;font-size:14px}
 body.zooming header,body.zooming .floaty{display:none}
 .modal-done p{font-size:14px;color:var(--ink-soft)}
 .qrow{display:flex;align-items:center;justify-content:space-between;border:0;border-radius:14px;padding:12px 16px;margin-bottom:8px;background:rgba(255,255,255,.85)}.qrow .qinfo{display:flex;flex-direction:column}.qrow .qsz{font-size:14px;font-weight:500;color:var(--ink)}.qrow .qnote{font-size:11px;color:var(--gold-ink);margin-top:2px}.qrow .qinput{width:84px;text-align:center;border:0;border-bottom:1.5px solid var(--line);border-radius:0;background:transparent;font-size:17px;font-weight:600;color:var(--ink);padding:6px 2px;-moz-appearance:textfield}.qrow .qinput:focus{outline:none;border-bottom-color:var(--gold)}.qrow .qinput.lock{color:var(--ink-soft);cursor:default}.qrow .qinput::-webkit-outer-spin-button,.qrow .qinput::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}#sizeQty .glabel{margin-top:8px}
@@ -1259,7 +1259,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
           <div id="payTransfer" class="pay-box" style="display:none"></div>
           <div class="err" data-err="pay">결제 방법을 선택해 주세요.</div>
 </div>
-        <div class="modal-step" data-step="7"><div class="modal-done"><div class="check">◎</div><h3>신청이 접수되었습니다</h3><p id="doneMsg">결제(입금) 확인 후 예약이 확정되면 안내드립니다.</p><p class="done-reopen" id="doneReopen" style="display:none">아직 입금 전이시라면 <a id="payAgain" href="#" target="_blank" rel="noopener">결제 페이지 다시 열기 ↗</a></p></div></div>
+        <div class="modal-step" data-step="7"><div class="modal-done"><div class="check">◎</div><h3>신청이 접수되었습니다</h3><p id="doneMsg">결제(입금) 확인 후 예약이 확정되면 안내드립니다.</p><p class="done-reopen" id="doneReopen" style="display:none"><a id="payAgain" href="#" target="_blank" rel="noopener">결제 페이지 다시 열기 ↗</a></p></div></div>
       </div>
       <div class="am-foot" id="modalFoot">
         <button class="am-back" type="button" id="btnBack">← 이전</button>
@@ -1532,10 +1532,10 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     const isValidPhone=function(v){return /^01[0-9]-\d{3,4}-\d{4}$/.test(v||'');};
     const nowKST=function(){return new Date(Date.now()+9*3600000);}; // Date.now()는 타임존과 무관한 절대시각이므로 +9시간만 더하면 한국시간(UTC+9) 벽시계 값을 getUTC*()로 바로 읽을 수 있음
     const todayKST=function(){var k=nowKST();return k.getUTCFullYear()+'-'+String(k.getUTCMonth()+1).padStart(2,'0')+'-'+String(k.getUTCDate()).padStart(2,'0');};
-    const populateClasses=function(branchId){var list=modal.querySelector('.opt-list[data-field="class"]');if(!list)return;var S=SET();var cs=(S.classes||[]).filter(function(c){return c.name&&c.active&&(!branchId||(Array.isArray(c.branchIds)?c.branchIds.indexOf(String(branchId))>-1:true));});if(!cs.length)return;list.innerHTML=cs.map(function(c){return '<div class="opt" data-val="'+E(c.name)+'" data-cid="'+E(c.id)+'"><div><div class="ti">'+E(c.name)+'</div>'+(c.desc?'<div class="de">'+E(c.desc)+'</div>':'')+'</div></div>';}).join('');var keep=data.class;data.class='';data.classId='';if(keep){list.querySelectorAll('.opt').forEach(function(o){if(o.dataset.val===keep){o.classList.add('sel');data.class=keep;data.classId=o.dataset.cid||'';}});}if(!data.class){var first=list.querySelector('.opt');if(first){first.classList.add('sel');data.class=first.dataset.val||'';data.classId=first.dataset.cid||'';}}};const buildSizeQty=function(){var box=document.getElementById('sizeQty');if(!box)return;var S=SET();var dets=(S.details||[]).filter(function(d){return String(d.classId)===String(data.classId)&&d.size&&(!data.branch||!d.branch||d.branch===data.branch);});var seen={},uniq=[];dets.forEach(function(d){if(!seen[d.size]){seen[d.size]=1;uniq.push(d);}});if(!uniq.length){box.innerHTML='';return;}var people=parseInt(data.people||'1',10)||1;box.innerHTML='<div class="glabel">용량별 수량</div>'+uniq.map(function(d){var is500=/500/.test(d.size);var cur=(data.qty&&data.qty[d.size]!=null)?data.qty[d.size]:(is500?people:0);return '<div class="qrow"><div class="qinfo"><span class="qsz">'+E(d.size)+'</span><span class="qnote">'+(is500?('최소 '+people+'병'):'선택')+'</span></div><input type="number" class="qinput" '+(is500?('min="'+people+'" value="'+people+'"'):('min="0" value="'+cur+'"'))+' data-qty="'+E(d.size)+'"></div>';}).join('')+'<div class="est-total" id="estTotal"></div>';updateEstimate();};
+    const populateClasses=function(branchId){var list=modal.querySelector('.opt-list[data-field="class"]');if(!list)return;var S=SET();var cs=(S.classes||[]).filter(function(c){return c.name&&c.active&&(!branchId||(Array.isArray(c.branchIds)?c.branchIds.indexOf(String(branchId))>-1:true));});if(!cs.length)return;list.innerHTML=cs.map(function(c){return '<div class="opt" data-val="'+E(c.name)+'" data-cid="'+E(c.id)+'"><div><div class="ti">'+E(c.name)+'</div>'+(c.desc?'<div class="de">'+E(c.desc)+'</div>':'')+'</div></div>';}).join('');var keep=data.class;data.class='';data.classId='';if(keep){list.querySelectorAll('.opt').forEach(function(o){if(o.dataset.val===keep){o.classList.add('sel');data.class=keep;data.classId=o.dataset.cid||'';}});}if(!data.class){var first=list.querySelector('.opt');if(first){first.classList.add('sel');data.class=first.dataset.val||'';data.classId=first.dataset.cid||'';}}};const buildSizeQty=function(){var box=document.getElementById('sizeQty');if(!box)return;var S=SET();var dets=(S.details||[]).filter(function(d){return String(d.classId)===String(data.classId)&&d.size&&(!data.branchId||!d.branchId||String(d.branchId)===String(data.branchId));});var seen={},uniq=[];dets.forEach(function(d){if(!seen[d.size]){seen[d.size]=1;uniq.push(d);}});if(!uniq.length){box.innerHTML='';return;}var people=parseInt(data.people||'1',10)||1;box.innerHTML='<div class="glabel">용량별 수량</div>'+uniq.map(function(d){var is500=/500/.test(d.size);var cur=(data.qty&&data.qty[d.size]!=null)?data.qty[d.size]:(is500?people:0);return '<div class="qrow"><div class="qinfo"><span class="qsz">'+E(d.size)+'</span><span class="qnote">'+(is500?('최소 '+people+'병'):'선택')+'</span></div><input type="number" class="qinput" '+(is500?('min="'+people+'" value="'+people+'"'):('min="0" value="'+cur+'"'))+' data-qty="'+E(d.size)+'"></div>';}).join('')+'<div class="est-total" id="estTotal"></div>';updateEstimate();};
     const priceFor=function(size){var S=SET();var d=(S.details||[]).filter(function(x){return String(x.classId)===String(data.classId)&&x.size===size&&(!data.branchId||!x.branchId||String(x.branchId)===String(data.branchId));})[0];return d?(Number(d.price)||0):0;};
     const updateEstimate=function(){var box=document.getElementById('sizeQty');var et=document.getElementById('estTotal');if(!box||!et)return;var total=0,any=false;box.querySelectorAll('[data-qty]').forEach(function(inp){var sz=inp.dataset.qty;var q=parseInt(inp.value||'0',10)||0;var pr=priceFor(sz);if(pr>0)any=true;total+=q*pr;});data.estimate=total;railAmt();et.innerHTML=any?('<span class="et-k">결제 예상금액</span><span class="et-v">\u20a9'+total.toLocaleString()+'</span>'):'<span class="et-k">결제 예상금액</span><span class="et-v" style="font-size:13px;color:var(--ink-soft)">가격 협의</span>';};
-    const renderTimes=function(bk){var ts=modal.querySelector('select[data-field="time"]');if(!ts)return;var S=SET();var rows=[];var key=data.branchId+'|'+data.date;var hol=(S.holidays||[]).indexOf(key)>-1;if(data.date&&!hol&&S.schedule&&S.schedule[key]){rows=S.schedule[key].filter(function(r){return String(r.classId)===String(data.classId)&&r.time;});}/* 날짜별 운영에 없는 날은 받지 않는다 — 예전엔 기본 시간대로 떨어져서 '비어 있는 날'에도 신청이 들어왔다 */var seen={},uniq=[];rows.forEach(function(r){if(!seen[r.time]){seen[r.time]=1;uniq.push(r);}});uniq.sort(function(a,b){return a.time<b.time?-1:1;});var cur=data.time;if(!uniq.length){ts.innerHTML=hol?'<option value="">휴무일</option>':'<option value="">운영하지 않는 날입니다</option>';data.time='';return;}
+    const renderTimes=function(bk){var ts=modal.querySelector('select[data-field="time"]');if(!ts)return;var S=SET();var rows=[];var key=data.branchId+'|'+data.date;var hol=(S.holidays||[]).indexOf(key)>-1;var gone=data.date&&data.date<todayKST();if(data.date&&!gone&&!hol&&S.schedule&&S.schedule[key]){rows=S.schedule[key].filter(function(r){return String(r.classId)===String(data.classId)&&r.time;});}/* 날짜별 운영에 없는 날은 받지 않는다 — 예전엔 기본 시간대로 떨어져서 '비어 있는 날'에도 신청이 들어왔다 */var seen={},uniq=[];rows.forEach(function(r){if(!seen[r.time]){seen[r.time]=1;uniq.push(r);}});uniq.sort(function(a,b){return a.time<b.time?-1:1;});var cur=data.time;if(!uniq.length){ts.innerHTML=gone?'<option value="">지난 날짜입니다</option>':hol?'<option value="">휴무일</option>':'<option value="">운영하지 않는 날입니다</option>';data.time='';return;}
       var isToday=data.date===todayKST();var curMin=-1;if(isToday){var kn=nowKST();curMin=kn.getUTCHours()*60+kn.getUTCMinutes();}
       var rows2=uniq.map(function(r){var cap=parseInt(r.cap||'0',10)||0;var booked=(bk&&bk[r.time])||0;var rem=cap-booked;if(rem<0)rem=0;var hm=r.time.split(':');var mins=(parseInt(hm[0],10)||0)*60+(parseInt(hm[1],10)||0);var past=isToday&&mins<=curMin;return {time:r.time,rem:rem,full:cap>0&&rem<=0,past:past};});
       var curValid=rows2.some(function(r){return r.time===cur&&!r.full&&!r.past;});
@@ -1554,7 +1554,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       var brList=modal.querySelector('.opt-list[data-field="branch"]');var firstBr=brList?brList.querySelector('.opt'):null;
       if(firstBr){brList.querySelectorAll('.opt').forEach(function(o){o.classList.remove('sel');});firstBr.classList.add('sel');data.branch=firstBr.dataset.val||'';data.branchId=firstBr.dataset.bid||'';populateClasses(data.branchId);}
       else populateClasses('');
-      var di=modal.querySelector('input[data-field="date"]');if(di&&!di.value){var yy=todayKST();di.value=yy;data.date=yy;}
+      var di=modal.querySelector('input[data-field="date"]');if(di)di.min=todayKST();if(di&&!di.value){var yy=todayKST();di.value=yy;data.date=yy;}
       var ppl=modal.querySelector('input[data-field="people"]');if(ppl)ppl.value='2';data.people='2';
       if(preset){data.class=preset;data.classId='';var cl=modal.querySelector('.opt-list[data-field="class"]');if(cl)cl.querySelectorAll('.opt').forEach(function(o){var on=o.dataset.val===preset;o.classList.toggle('sel',on);if(on)data.classId=o.dataset.cid||'';});}
       step=1;render();};
@@ -1623,9 +1623,9 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       var S2=SET();var deposit=parseInt((S2.pay||{}).depositAmount||'0',10)||0;
       var link=payLinkFor(data.pay);var html='';
       if(data.pay==='transfer'){
-        html='<div class="pb-note">계좌이체로 결제 금액 전액을 입금해 주세요. 아래 버튼을 누르면 안내 링크가 새 창으로 열립니다.</div>';
+        html='<div class="pb-note">계좌이체로 결제 금액 전액을 입금해 주세요. 신청이 접수되면 안내 링크가 새 창으로 열립니다.</div>';
       }else if(data.pay==='smartstore'){
-        html='<div class="pb-note">네이버 스마트스토어에서 카드로 결제해 주세요. 아래 버튼을 누르면 스마트스토어가 새 창으로 열립니다.</div>';
+        html='<div class="pb-note">네이버 스마트스토어에서 카드로 결제해 주세요. 신청이 접수되면 스마트스토어가 새 창으로 열립니다.</div>';
       }else if(data.pay==='onsite'){
         var total=parseInt(data.estimate||'0',10)||0;
         var dep=deposit>0?(total>0?Math.min(deposit,total):deposit):0;
@@ -1635,7 +1635,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
           +'<div class="pb-row"><span>예약금</span><b>'+(dep>0?fw(dep):'-')+'<em>/ 이체</em></b></div>'
           +'<div class="pb-row"><span>잔액</span><b>'+(total>0?fw(bal):'-')+'<em>/ 현장 결제</em></b></div>'
           +'</div>'
-          +'<div class="pb-note">예약금 입금이 확인되면 예약이 확정됩니다. 잔액은 방문 시 현장에서 카드로 결제하시거나, 예약금을 환불받으신 뒤 전액을 현장에서 결제하실 수도 있습니다. 아래 버튼을 누르면 예약금 입금 안내 링크가 새 창으로 열립니다.</div>';
+          +'<div class="pb-note">예약금 입금이 확인되면 예약이 확정됩니다. 잔액은 방문 시 현장에서 카드로 결제하시거나, 예약금을 환불받으신 뒤 전액을 현장에서 결제하실 수도 있습니다. 신청이 접수되면 예약금 입금 안내 링크가 새 창으로 열립니다.</div>';
       }else{tb.style.display='none';return;}
       if(!link)html+='<div class="pb-note">아직 결제 링크가 준비되지 않았습니다. 매장으로 문의해 주세요.</div>';
       tb.innerHTML=html;tb.style.display='block';
@@ -1664,8 +1664,8 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     function preparePay(){applyPayOptionVisibility();var amt=parseInt(data.estimate||'0',10)||0;var el=document.getElementById('payAmt');if(el)el.textContent=amt>0?('\u20a9'+amt.toLocaleString()):'가격 협의';var btn=document.getElementById('payGo');if(btn)btn.textContent=payButtonLabel();renderPayBox();}
     // finalizeApp()은 항상 {ok, message} 형태로 resolve된다(reject하지 않음) — 호출부에서
     // 성공/실패를 분기해 화면을 다르게 보여줄 수 있도록(정원마감 등 서버 거부를 조용히 삼키지 않기 위함).
-    function finalizeApp(){var rec=Object.assign({},data,{ts:Date.now()});try{var all=JSON.parse(localStorage.getItem('uuhee_apps')||'[]');all.push(rec);localStorage.setItem('uuhee_apps',JSON.stringify(all));}catch(e){}
-      if(!window.__cloud)return Promise.resolve({ok:true});
+    function finalizeApp(){var rec=Object.assign({},data);
+      if(!window.__cloud)return Promise.resolve({ok:false,message:'서버에 연결하지 못해 접수되지 않았습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.'});
       try{return window.__cloud.insertApplication(rec).then(function(r){if(r&&r.error){console.warn(r.error);return {ok:false,message:r.error.message};}
         // 접수 카카오 알림톡 발송은 신청 저장에 영향 없는 부가 동작이라 실패해도 화면 흐름은 막지 않는다.
         if(r&&r.data!=null){try{window.__cloud.sendKakaoReceipt(r.data).catch(function(e){console.warn('카톡 접수안내 발송 실패',e);});}catch(e){console.warn(e);}}
@@ -1683,16 +1683,17 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       hideErr();if(!data.pay)return err('pay');
       var link=payLinkFor(data.pay);
       if(!link){alert('아직 결제 링크가 준비되지 않았습니다. 매장으로 문의해 주세요.');return;}
-      // 클릭 이벤트 핸들러 안에서 동기적으로 열어야 브라우저 팝업 차단을 피할 수 있어, 저장(비동기) 전에 먼저 연다.
-      window.open(link,'_blank');
-      btn.disabled=true;data.status=2;data.payMethod=data.pay;
+      btn.disabled=true;btn.textContent='접수하는 중…';data.payMethod=data.pay;
       finalizeApp().then(function(r){
-        btn.disabled=false;
+        btn.disabled=false;btn.textContent=payButtonLabel();
         if(!r.ok){alert(r.message||'죄송합니다, 방금 다른 예약으로 자리가 찼습니다. 다른 시간을 선택해 주세요.');step=3;return render();}
         BOOKED={};
-        var dm=document.getElementById('doneMsg');if(dm)dm.textContent=doneMsgFor(data.pay);
+        // 접수가 된 뒤에만 결제창을 연다 — 먼저 열면 자리가 없어 거절된 고객도 돈을 보낼 수 있다.
+        // 브라우저가 자동 열기를 막으면(win=null) 완료 화면의 버튼으로 연다.
+        var win=null;try{win=window.open(link,'_blank');}catch(e){}
+        var dm=document.getElementById('doneMsg');if(dm)dm.textContent=(win?'':'아래 버튼을 눌러 결제를 진행해 주세요. ')+doneMsgFor(data.pay);
         var ra=document.getElementById('payAgain'),rw=document.getElementById('doneReopen');
-        if(ra&&rw&&link){ra.href=link;rw.style.display='';}
+        if(ra&&rw){ra.href=link;ra.textContent=win?'결제 페이지 다시 열기 ↗':'결제 페이지 열기 ↗';rw.style.display='';}
         step=7;render();
       });
     });
@@ -1721,11 +1722,11 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       const er=gm.querySelector('[data-err="group"]');
       if(!st||!sb||!c||!n||!p){er.style.display='block';return;}er.style.display='none';
       gsBtn.disabled=true;
-      var grec={type:st.dataset.val,branch:sb.dataset.val,branchId:(sb.dataset.bid||''),company:c,name:n,phone:p,email:gm.querySelector('[data-field="gemail"]').value,size:gm.querySelector('[data-field="gsize"]').value,msg:gm.querySelector('[data-field="gmsg"]').value,ts:Date.now()};try{const all=JSON.parse(localStorage.getItem('uuhee_group')||'[]');all.push(grec);localStorage.setItem('uuhee_group',JSON.stringify(all));}catch(e){}
+      var grec={type:st.dataset.val,branch:sb.dataset.val,branchId:(sb.dataset.bid||''),company:c,name:n,phone:p,email:gm.querySelector('[data-field="gemail"]').value,size:gm.querySelector('[data-field="gsize"]').value,msg:gm.querySelector('[data-field="gmsg"]').value};
       var done=function(){document.getElementById('groupForm').style.display='none';document.getElementById('groupFoot').style.display='none';document.getElementById('groupDone').style.display='block';gsBtn.disabled=false;};
       if(window.__cloud){
         try{window.__cloud.insertInquiry(grec).then(function(r){if(r&&r.error){console.warn(r.error);alert('문의 접수 중 서버 저장에 문제가 발생했습니다. 확인을 위해 매장으로 연락해 주세요.');}else if(r&&r.data!=null){try{window.__cloud.sendKakaoInquiryReceipt(r.data).catch(function(e){console.warn('카톡 문의접수안내 발송 실패',e);});}catch(e){console.warn(e);}}done();}).catch(function(e){console.warn(e);alert('문의 접수 중 오류가 발생했습니다. 확인을 위해 매장으로 연락해 주세요.');done();});}catch(e){done();}
-      }else{done();}
+      }else{gsBtn.disabled=false;alert('서버에 연결하지 못해 접수되지 않았습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');}
     });
     window.__openGroup=function(presetType,presetBranch){
       document.getElementById('groupForm').style.display='';document.getElementById('groupFoot').style.display='flex';document.getElementById('groupDone').style.display='none';
@@ -1753,11 +1754,11 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       const er=f.querySelector('[data-err="inq"]');
       if(!type||!sb||!c||!n||!p||(needVol&&!vol.value)){er.style.display='block';return;}er.style.display='none';
       inqBtn.disabled=true;
-      var irec={type:type,volume:vol.value||'',branch:sb.dataset.val,branchId:(sb.dataset.bid||''),company:c,name:n,phone:p,email:f.querySelector('[data-field="iemail"]').value,msg:f.querySelector('[data-field="imsg"]').value,ts:Date.now()};try{const all=JSON.parse(localStorage.getItem('uuhee_group')||'[]');all.push(irec);localStorage.setItem('uuhee_group',JSON.stringify(all));}catch(e){}
+      var irec={type:type,volume:vol.value||'',branch:sb.dataset.val,branchId:(sb.dataset.bid||''),company:c,name:n,phone:p,email:f.querySelector('[data-field="iemail"]').value,msg:f.querySelector('[data-field="imsg"]').value};
       var done=function(){f.style.display='none';document.getElementById('inqDone').style.display='block';inqBtn.disabled=false;};
       if(window.__cloud){
         try{window.__cloud.insertInquiry(irec).then(function(r){if(r&&r.error){console.warn(r.error);alert('문의 접수 중 서버 저장에 문제가 발생했습니다. 확인을 위해 매장으로 연락해 주세요.');}else if(r&&r.data!=null){try{window.__cloud.sendKakaoInquiryReceipt(r.data).catch(function(e){console.warn('카톡 문의접수안내 발송 실패',e);});}catch(e){console.warn(e);}}done();}).catch(function(e){console.warn(e);alert('문의 접수 중 오류가 발생했습니다. 확인을 위해 매장으로 연락해 주세요.');done();});}catch(e){done();}
-      }else{done();}
+      }else{inqBtn.disabled=false;alert('서버에 연결하지 못해 접수되지 않았습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');}
     });
   })();
 

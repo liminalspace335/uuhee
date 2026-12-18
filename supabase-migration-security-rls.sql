@@ -37,7 +37,10 @@ begin
     execute format('drop policy if exists "all_%s" on %I;', t, t);
     execute format('drop policy if exists "%s_insert" on %I;', t, t);
     execute format('drop policy if exists "%s_admin" on %I;', t, t);
-    execute format('create policy "%s_insert" on %I for insert to public with check (true);', t, t);
+    -- 신청은 uuhee_submit_application 함수로만 받는다(금액·상태 검사). 문의만 직접 쓰기를 열어 둔다.
+    if t = 'inquiries' then
+      execute format('create policy "%s_insert" on %I for insert to public with check (true);', t, t);
+    end if;
     execute format('create policy "%s_admin" on %I for all to authenticated using (true) with check (true);', t, t);
   end loop;
 end $$;
