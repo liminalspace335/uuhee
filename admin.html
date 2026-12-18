@@ -545,6 +545,8 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       sb.from('holidays').select('*').order('id'),
       sb.from('concept_media').select('*').order('ord'), sb.from('class_branches').select('*')
     ]).then(function(r){
+      // 하나라도 못 읽었으면 여기서 멈춘다 — 실패한 표를 '빈 표'로 알고 캐시하면 화면에서 통째로 사라진다.
+      r.forEach(function(x){if(x.error)throw x.error;});
       var site=(r[0].data||[])[0], legal=(r[1].data||[])[0];
       var br=r[2].data||[],cl=r[3].data||[],de=r[4].data||[],sl=r[5].data||[],pa=r[6].data||[],ph=r[7].data||[],pf=r[8].data||[],sc=r[9].data||[],ho=r[10].data||[];
       var cm=r[11].data||[],cb=r[12].data||[];
@@ -569,22 +571,6 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       return S;
     });
   }
-  function pullSubs(){
-    return Promise.all([sb.from('applications').select('*').order('id'),sb.from('inquiries').select('*').order('id'),sb.from('application_items').select('*')]).then(function(r){
-      var itemsBy={};(r[2].data||[]).forEach(function(it){var k=it.application_id;(itemsBy[k]=itemsBy[k]||{})[s(it.size)]=it.qty;});
-      var apps=(r[0].data||[]).map(function(a){return {id:a.id,status:(a.status||1),memo:s(a.memo),branch:s(a.branch),class:s(a.cls),size:s(a.size),date:s(a.sdate),time:s(a.stime),people:(a.people==null?'':String(a.people)),name:s(a.name),phone:fmtPhone(s(a.phone)),email:s(a.email),msg:s(a.msg),estimate:a.estimate,payMethod:s(a.pay_method),deposit:a.deposit,payStatus:s(a.pay_status),balanceMethod:s(a.balance_method),classId:a.class_id,branchId:a.branch_id,kakaoNotice:(a.kakao_notice==null?null:+a.kakao_notice),qty:itemsBy[a.id]||null,ts:a.created_at?Date.parse(a.created_at):Date.now()};});
-      var grp=(r[1].data||[]).map(function(g){return {id:g.id,branchId:g.branch_id,type:s(g.itype),volume:s(g.volume),branch:s(g.branch),company:s(g.company),name:s(g.name),phone:fmtPhone(s(g.phone)),email:s(g.email),size:s(g.isize),msg:s(g.msg),ts:g.created_at?Date.parse(g.created_at):Date.now()};});
-      return {apps:apps,grp:grp};
-    });
-  }
-  function fetchAllIds(t){
-    // select('id')만 쓰면 Supabase 기본 응답 제한(보통 1000행)에 걸려 행이 많을 때 일부 id만 가져오게 되고,
-    // 그 결과 아래 repl()의 delete 단계가 예전 데이터를 다 지우지 못해 저장할 때마다 중복이 계속 쌓이는 사고가 있었음.
-    // range로 페이지네이션해서 전체 id를 반드시 다 가져오도록 수정.
-    var out=[],page=1000;
-    function loop(from){return sb.from(t).select('id').order('id').range(from,from+page-1).then(function(r){if(r.error)throw r.error;var rows=r.data||[];out=out.concat(rows.map(function(x){return x.id;}));if(rows.length<page)return out;return loop(from+page);});}
-    return loop(0);
-  }
   // PostgREST는 RLS에 막히거나 로그인이 만료되면 '오류 없이 0건'만 처리하고 끝난다.
   // 그대로 두면 저장 실패가 성공으로 둔갑하므로, 바꾼 행을 돌려받아 0건이면 실패로 올린다.
   function wrote(res){
@@ -592,89 +578,88 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     if(!res||!res.data||!res.data.length)throw new Error('서버에 반영된 항목이 없습니다. 로그인이 만료되었거나 다른 창에서 이미 변경되었을 수 있습니다. 새로고침 후 다시 저장해 주세요.');
     return res;
   }
-  function replUpsert(t,list,toPayload){
-    // classes(replClasses)와 같은 원칙을 다른 테이블에도 일반화한 버전: 기존 id가 있는 행은
-    // update, 새 행만 insert, 목록에서 빠진 것만 delete — 테이블 전체를 지우고 다시 쓰지 않음.
-    // (예전 repl()은 저장할 때마다 그 테이블의 관련 없는 행까지 전부 지웠다 새로 넣었음)
-    list=list||[];
-    var payload=list.map(function(x,i){var p=toPayload(x,i);p._idx=i;p.id=x.id;return p;});
-    return fetchAllIds(t).then(function(existingIds){
-      var toUpdate=payload.filter(function(p){return p.id!=null&&existingIds.indexOf(p.id)>=0;});
-      var toInsert=payload.filter(function(p){return p.id==null||existingIds.indexOf(p.id)<0;});
-      var keepIds=toUpdate.map(function(p){return p.id;});
-      var toDelete=existingIds.filter(function(id){return keepIds.indexOf(id)<0;});
-      var strip=function(p){var b=Object.assign({},p);delete b._idx;delete b.id;return b;};
-      var updateJobs=toUpdate.map(function(p){return sb.from(t).update(strip(p)).eq('id',p.id).select('id');});
-      return Promise.all(updateJobs).then(function(updRes){
-        updRes.forEach(function(r2){wrote(r2);});
-        var insertRows=toInsert.map(strip);
-        var insJob=insertRows.length?sb.from(t).insert(insertRows).select('id'):Promise.resolve({data:[],error:null});
-        return Promise.resolve(insJob).then(function(insRes){
-          if(insRes&&insRes.error)throw insRes.error;
-          var newIds=(insRes.data||[]).map(function(x){return x.id;});
-          toInsert.forEach(function(p,k){if(list[p._idx])list[p._idx].id=newIds[k];}); // 새로 생긴 id를 로컬 상태에도 반영(다음 저장부터 update로 처리됨)
-          if(!toDelete.length)return insRes;
-          var chunks=[];for(var i=0;i<toDelete.length;i+=300)chunks.push(toDelete.slice(i,i+300));
-          return chunks.reduce(function(pr,chunk){return pr.then(function(){return sb.from(t).delete().in('id',chunk).then(function(dr){if(dr&&dr.error)throw dr.error;});});},Promise.resolve()).then(function(){return insRes;});
-        });
-      });
+  /* ---------- 저장은 '이 창에서 바꾼 것'만 보낸다 ----------
+     예전에는 화면이 기억하는 목록 전체를 다시 쓰고, 목록에 없는 행은 지웠다. 그래서 오래 열어둔 창에서
+     저장하면 다른 창이 추가한 행이 지워지고 고친 값이 옛값으로 돌아갔다.
+     BASE = 이 창이 처음 읽은 값. 이것과 달라진 칸만 update, id 없는 행만 insert, 이 창에서 없앤 행만 delete. */
+  var BASE={};
+  function diff(a,b){var o={},n=0;Object.keys(b).forEach(function(k){if(!a||a[k]!==b[k]){o[k]=b[k];n++;}});return n?o:null;}
+  function snap(S){
+    var sp=specs(S);BASE={cb:{}};
+    Object.keys(sp).forEach(function(t){var d=sp[t];
+      if(d.one){BASE[t]=d.one;return;}
+      BASE[t]={};d.list.forEach(function(x,i){if(x.id!=null)BASE[t][x.id]=d.row(x,i);});});
+    (S.classes||[]).forEach(function(c){if(c.id!=null)BASE.cb[c.id]=(c.branchIds||[]).map(String);});
+  }
+  function saveOne(t,p){
+    var d=diff(BASE[t],p);if(!d)return Promise.resolve();
+    return sb.from(t).upsert(Object.assign({id:'uuhee'},d)).select('id').then(function(r){wrote(r);BASE[t]=p;});
+  }
+  function saveRows(t,list,row){
+    var base=BASE[t]=BASE[t]||{},keep={},ins=[],jobs=[];
+    list.forEach(function(x,i){
+      var p=row(x,i);
+      if(x.id==null){ins.push({x:x,p:p});return;}
+      keep[x.id]=1;
+      var d=diff(base[x.id],p);
+      if(d)jobs.push(sb.from(t).update(d).eq('id',x.id).select('id').then(function(r){wrote(r);base[x.id]=p;}));
+    });
+    var gone=Object.keys(base).filter(function(id){return !keep[id];});
+    return Promise.all(jobs).then(function(){
+      if(!ins.length)return;
+      return sb.from(t).insert(ins.map(function(o){return o.p;})).select('id').then(function(r){
+        wrote(r);ins.forEach(function(o,k){o.x.id=r.data[k].id;base[o.x.id]=o.p;});}); // 새 id를 받아 둬야 다음 저장이 update가 된다
+    }).then(function(){
+      if(!gone.length)return;
+      return sb.from(t).delete().in('id',gone).select('id').then(function(r){
+        if(r.error)throw r.error;
+        if(r.data.length>=gone.length)return;
+        // 덜 지워졌다 — 다른 창이 먼저 지웠으면 괜찮고, 아직 남아 있으면 로그인 만료 등으로 막힌 것이다.
+        return sb.from(t).select('id').in('id',gone).then(function(q){if(q.error)throw q.error;if(q.data.length)wrote(null);});
+      }).then(function(){gone.forEach(function(id){delete base[id];});});
     });
   }
-  function replClasses(list){
-    // 예전엔 저장할 때마다 classes를 전부 delete 후 재insert 해서 id가 매번 바뀌었음.
-    // details/slots/schedule이 이제 class_id로 클래스를 참조하므로, id가 안정적으로 유지되도록
-    // 기존 id가 있는 클래스는 update, 새 클래스만 insert, 목록에서 빠진 것만 delete 하는 방식으로 변경.
-    list=list||[];
-    var payload=list.map(function(x,i){return {_idx:i,id:x.id,ord:(x.order!=null?x.order:i),tag:s(x.tag),name:s(x.name),descr:s(x.desc),active:!!x.active,inquiry_only:!!x.inquiryOnly};});
-    return sb.from('classes').select('id').then(function(r){
-      var existingIds=(r.data||[]).map(function(x){return x.id;});
-      var toUpdate=payload.filter(function(p){return p.id!=null&&existingIds.indexOf(p.id)>=0;});
-      var toInsert=payload.filter(function(p){return p.id==null||existingIds.indexOf(p.id)<0;});
-      var keepIds=toUpdate.map(function(p){return p.id;});
-      var toDelete=existingIds.filter(function(id){return keepIds.indexOf(id)<0;});
-      var updateJobs=toUpdate.map(function(p){return sb.from('classes').update({ord:p.ord,tag:p.tag,name:p.name,descr:p.descr,active:p.active,inquiry_only:p.inquiry_only}).eq('id',p.id).select('id');});
-      return Promise.all(updateJobs).then(function(updRes){
-        updRes.forEach(function(r2){wrote(r2);});
-        var insertRows=toInsert.map(function(p){return {ord:p.ord,tag:p.tag,name:p.name,descr:p.descr,active:p.active,inquiry_only:p.inquiry_only};});
-        var insJob=insertRows.length?sb.from('classes').insert(insertRows).select('id'):Promise.resolve({data:[],error:null});
-        return Promise.resolve(insJob).then(function(insRes){
-          if(insRes&&insRes.error)throw insRes.error;
-          var newIds=(insRes.data||[]).map(function(x){return x.id;});
-          toInsert.forEach(function(p,k){p.id=newIds[k];if(list[p._idx])list[p._idx].id=newIds[k];}); // 새로 생긴 id를 로컬 상태에도 반영(다음 저장부터 update로 처리됨)
-          var delJob=toDelete.length?sb.from('classes').delete().in('id',toDelete):Promise.resolve({error:null});
-          return Promise.resolve(delJob).then(function(delRes){
-            if(delRes&&delRes.error)throw delRes.error;
-            var allIds=payload.map(function(p){return p.id;}).filter(function(id){return id!=null;});
-            var cbRows=[];
-            payload.forEach(function(p){var bs=(list[p._idx]&&list[p._idx].branchIds)||[];bs.forEach(function(bid){if(p.id!=null&&N(bid)!=null)cbRows.push({class_id:p.id,branch_id:N(bid),branch_name:bnById(bid)});});});
-            var cbDel=allIds.length?sb.from('class_branches').delete().in('class_id',allIds):Promise.resolve({error:null});
-            return Promise.resolve(cbDel).then(function(cbDelRes){
-              if(cbDelRes&&cbDelRes.error)throw cbDelRes.error;
-              return cbRows.length?sb.from('class_branches').insert(cbRows):Promise.resolve({error:null});
-            });
-          });
-        });
-      });
-    });
+  function saveClassBranches(list){
+    return Promise.all(list.map(function(c){
+      var now=(c.branchIds||[]).map(String).filter(Boolean),was=BASE.cb[c.id]||[];
+      var add=now.filter(function(b){return was.indexOf(b)<0;}),del=was.filter(function(b){return now.indexOf(b)<0;});
+      if(!add.length&&!del.length)return;
+      // 추가할 것도 먼저 지운다 — 다른 창이 같은 지점을 이미 넣었을 때 두 번 들어가지 않게.
+      return sb.from('class_branches').delete().eq('class_id',c.id).in('branch_id',add.concat(del).map(Number)).select('id').then(function(r){
+        if(r.error)throw r.error;if(del.length)wrote(r);
+        if(add.length)return sb.from('class_branches').insert(add.map(function(b){return {class_id:c.id,branch_id:N(b),branch_name:bnById(b)};})).select('id').then(wrote);
+      }).then(function(){BASE.cb[c.id]=now;});
+    }));
+  }
+  // 표마다 '화면 값 → DB 칸'. 기준값(snap)과 저장(pushSettings)이 같은 변환을 써야 비교가 맞는다.
+  function specs(S){
+    var cnById=function(id){if(id==null||id==='')return '';var c=(S.classes||[]).filter(function(x){return String(x.id)===String(id);})[0];return c?c.name:'';}; // 표시/참고용 이름 캐시(매칭에는 안 씀)
+    var st=S.site||{},lg=S.legal||{},pay=S.pay||{};
+    return {
+      site:{one:{brand:s(st.brand),est:s(st.est),copy_year:s(st.copyYear),hero_img:noD(st.heroImg),concept_img:noD(st.conceptImg),deposit_amount:N(pay.depositAmount),notify_receipt_on:(st.notifyReceiptOn!==false),notify_confirm_on:(st.notifyConfirmOn!==false),notify_inquiry_on:(st.notifyInquiryOn!==false),pay_transfer_on:(st.payTransferOn!==false),pay_smartstore_on:(st.paySmartstoreOn!==false),pay_onsite_on:(st.payOnsiteOn!==false)}},
+      legal:{one:{company:s(lg.company),ceo:s(lg.ceo),bizno:s(lg.bizno),mailorder:s(lg.mailorder),privacy:s(lg.privacy),addr:s(lg.addr),tel:s(lg.tel),email:s(lg.email),kakao:s(lg.kakao),hosting:s(lg.hosting),terms_url:s(lg.termsUrl),privacy_url:s(lg.privacyUrl),refund_url:s(lg.refundUrl)}},
+      branches:{list:S.branches||[],row:function(b,i){return {ord:i,name:s(b.name),phone:s(b.phone),addr:s(b.addr),map:s(b.map),hours:s(b.hours),ig:s(b.ig),fb:s(b.fb),lt:s(b.lt),space_desc:s(b.spaceDesc),transfer_link:s(b.transferLink),smartstore_link:s(b.smartstoreLink),pay_transfer_on:(b.payTransferOn!==false),pay_smartstore_on:(b.paySmartstoreOn!==false),pay_onsite_on:(b.payOnsiteOn!==false)};}},
+      classes:{list:S.classes||[],row:function(x,i){return {ord:(x.order!=null?x.order:i),tag:s(x.tag),name:s(x.name),descr:s(x.desc),active:!!x.active,inquiry_only:!!x.inquiryOnly};}},
+      details:{list:S.details||[],row:function(d){return {branch_id:N(d.branchId),branch:bnById(d.branchId),class_id:(d.classId===''||d.classId==null?null:N(d.classId)),cls:cnById(d.classId),size:s(d.size),price:N(d.price),discount_type:s(d.discountType),discount_val:N(d.discountVal),descr:s(d.desc)};}},
+      slots:{list:S.slots||[],row:function(x){return {branch_id:N(x.branchId),branch:bnById(x.branchId),class_id:(x.classId===''||x.classId==null?null:N(x.classId)),cls:cnById(x.classId),stime:s(x.time),cap:N(x.cap)};}},
+      partners:{list:S.partners||[],row:function(p,i){return {ord:(p.order!=null?p.order:i),name:s(p.name),logo:noD(p.logo),cover:!!p.cover,link:s(p.link)};}},
+      photos:{list:(S.photos||[]).filter(function(p){return !(p.img&&/^data:/i.test(String(p.img)));}),row:function(p,i){return {ord:(p.order!=null?p.order:i),img:s(p.img),category:s(p.category),folder:s(p.folder),title:s(p.title),descr:s(p.desc),cover:!!p.cover,link:s(p.link)};}},
+      photo_folders:{list:S.photoFolders||[],row:function(f,i){return {ord:(f.order!=null?f.order:i),category:s(f.category),name:s(f.name)};}},
+      concept_media:{list:(S.conceptMedia||[]).filter(function(u){return !(u&&u.url&&/^data:/i.test(String(u.url)));}),row:function(u,i){return {ord:i,url:s(u.url)};}}
+    };
   }
   function pushSettings(S,scope){
-    // scope: null/undefined/'all' = 예전처럼 전체 저장(하위호환). 문자열 또는 배열이면 해당 섹션만 클라우드로 전송.
-    // 섹션별 저장을 쓰는 이유: 예전에는 저장 버튼을 누르면 이 화면이 기억하고 있는 모든 섹션(다른 탭에서 이미
-    // 지운 값 포함)을 통째로 다시 덮어써서, 오래된 브라우저/탭에 남아있던 값이 되살아나는 사고가 있었음.
-    var want=function(k){if(scope==null||scope==='all')return true;if(Array.isArray(scope))return scope.indexOf(k)>=0;return scope===k;};
-    var cnById=function(id){if(id==null||id==='')return '';var c=(S.classes||[]).filter(function(x){return String(x.id)===String(id);})[0];return c?c.name:'';}; // 표시/참고용 이름 캐시(매칭에는 안 씀)
-    var st=S.site||{},lg=S.legal||{},pay=S.pay||{};var jobs=[];
-    if(want('site'))jobs.push(sb.from('site').upsert({id:'uuhee',brand:s(st.brand),est:s(st.est),copy_year:s(st.copyYear),hero_img:noD(st.heroImg),concept_img:noD(st.conceptImg),deposit_amount:N(pay.depositAmount),notify_receipt_on:(st.notifyReceiptOn!==false),notify_confirm_on:(st.notifyConfirmOn!==false),notify_inquiry_on:(st.notifyInquiryOn!==false),pay_transfer_on:(st.payTransferOn!==false),pay_smartstore_on:(st.paySmartstoreOn!==false),pay_onsite_on:(st.payOnsiteOn!==false)}).select('id').then(wrote));
-    if(want('legal'))jobs.push(sb.from('legal').upsert({id:'uuhee',company:s(lg.company),ceo:s(lg.ceo),bizno:s(lg.bizno),mailorder:s(lg.mailorder),privacy:s(lg.privacy),addr:s(lg.addr),tel:s(lg.tel),email:s(lg.email),kakao:s(lg.kakao),hosting:s(lg.hosting),terms_url:s(lg.termsUrl),privacy_url:s(lg.privacyUrl),refund_url:s(lg.refundUrl)}).select('id').then(wrote));
-    if(want('branches'))jobs.push(replUpsert('branches',S.branches||[],function(b,i){return {ord:i,name:s(b.name),phone:s(b.phone),addr:s(b.addr),map:s(b.map),hours:s(b.hours),ig:s(b.ig),fb:s(b.fb),lt:s(b.lt),space_desc:s(b.spaceDesc),transfer_link:s(b.transferLink),smartstore_link:s(b.smartstoreLink),pay_transfer_on:(b.payTransferOn!==false),pay_smartstore_on:(b.paySmartstoreOn!==false),pay_onsite_on:(b.payOnsiteOn!==false)};}));
-    if(want('classes'))jobs.push(replClasses(S.classes||[]));
-    if(want('details'))jobs.push(replUpsert('details',S.details||[],function(d){return {branch_id:N(d.branchId),branch:bnById(d.branchId),class_id:(d.classId===''||d.classId==null?null:N(d.classId)),cls:cnById(d.classId),size:s(d.size),price:N(d.price),discount_type:s(d.discountType),discount_val:N(d.discountVal),descr:s(d.desc)};}));
-    if(want('slots'))jobs.push(replUpsert('slots',S.slots||[],function(x){return {branch_id:N(x.branchId),branch:bnById(x.branchId),class_id:(x.classId===''||x.classId==null?null:N(x.classId)),cls:cnById(x.classId),stime:s(x.time),cap:N(x.cap)};}));
-    if(want('partners'))jobs.push(replUpsert('partners',S.partners||[],function(p,i){return {ord:(p.order!=null?p.order:i),name:s(p.name),logo:noD(p.logo),cover:!!p.cover,link:s(p.link)};}));
-    if(want('photos'))jobs.push(replUpsert('photos',(S.photos||[]).filter(function(p){return !(p.img&&/^data:/i.test(String(p.img)));}),function(p,i){return {ord:(p.order!=null?p.order:i),img:s(p.img),category:s(p.category),folder:s(p.folder),title:s(p.title),descr:s(p.desc),cover:!!p.cover,link:s(p.link)};}));
-    if(want('photo_folders'))jobs.push(replUpsert('photo_folders',S.photoFolders||[],function(f,i){return {ord:(f.order!=null?f.order:i),category:s(f.category),name:s(f.name)};}));
-    if(want('concept_media'))jobs.push(replUpsert('concept_media',(S.conceptMedia||[]).filter(function(u){return !(u&&u.url&&/^data:/i.test(String(u.url)));}),function(u,i){return {ord:i,url:s(u.url)};}));
-    return Promise.all(jobs);
+    // scope: 없거나 'all' 이면 전체, 문자열·배열이면 그 섹션만. 어느 쪽이든 바뀐 칸만 나간다.
+    // 서버 값을 다 읽은 뒤에만 저장한다. 읽지 못했으면 무엇이 바뀐 것인지 알 수 없다.
+    return loaded.then(function(ok){
+    if(!ok)throw new Error('서버의 최신 설정을 불러오지 못했습니다. 새로고침한 뒤 다시 저장해 주세요.');
+    var sp=specs(S);
+    return Promise.all(Object.keys(sp).filter(function(k){return scope==null||scope==='all'||[].concat(scope).indexOf(k)>=0;}).map(function(k){
+      var d=sp[k];if(d.one)return saveOne(k,d.one);
+      var job=saveRows(k,d.list,d.row);
+      return k==='classes'?job.then(function(){return saveClassBranches(d.list);}):job;
+    }));
+    });
   }
   function compressImage(file,maxDim,quality){
     return new Promise(function(resolve){
@@ -881,6 +866,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
   }
   window.__cloud={
     pushSettings:pushSettings,
+    snap:snap,
     saveScheduleDate:saveScheduleDate,
     saveHolidayToggle:saveHolidayToggle,
     uploadFile:function(file){if(!file)return Promise.reject(new Error('no file'));
@@ -905,10 +891,17 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     insertApplication:function(rec){var qty=rec.qty||{},keys=Object.keys(qty);var items=keys.map(function(k){return {size:k,qty:N(qty[k])||0};});return sb.rpc('uuhee_submit_application',{p_branch:s(rec.branch),p_cls:s(rec.class),p_size:s(rec.size),p_sdate:s(rec.date),p_stime:s(rec.time),p_people:N(rec.people),p_name:s(rec.name),p_phone:s(rec.phone),p_email:s(rec.email),p_msg:s(rec.msg),p_estimate:N(rec.estimate),p_pay_method:s(rec.payMethod),p_status:(rec.status||1),p_items:items,p_class_id:N(rec.classId),p_branch_id:N(rec.branchId)});},
     insertInquiry:function(rec){return sb.from('inquiries').insert({itype:s(rec.type),volume:s(rec.volume),branch_id:N(rec.branchId),branch:s(rec.branch),company:s(rec.company),name:s(rec.name),phone:s(rec.phone),email:s(rec.email),isize:s(rec.size),msg:s(rec.msg)});}
   };
-  var isAdmin=/admin\.html$/i.test(location.pathname);
-  var tasks=[ pullSettings().then(function(S){if(!S)return false;var j=JSON.stringify(S);if(j!==(localStorage.getItem('uuhee_settings')||'')){localStorage.setItem('uuhee_settings',j);return true;}return false;}) ];
-  /* 신청/문의는 어드민 스크립트에서 직접 갱신(refreshSubmissionsFromCloud) */
-  Promise.all(tasks).then(function(res){if(res.indexOf(true)>=0){var n=+(sessionStorage.getItem('uuhee_rl')||0);if(n<4){sessionStorage.setItem('uuhee_rl',String(n+1));location.reload();}}else sessionStorage.removeItem('uuhee_rl');}).catch(function(e){console.warn('cloud hydrate fail',e);});
+  // 캐시 키는 홈페이지(uuhee_settings)와 따로 쓴다 — 두 페이지가 담는 모양이 달라서, 같이 쓰면 서로의 값을 덮어쓴다.
+  // 캐시 없이 처음 연 화면(예시 데이터)은 곧 새로고침되므로 저장을 열어주지 않는다.
+  var cached=localStorage.getItem('uuhee_admin_settings');
+  var loaded=pullSettings().then(function(S){
+    var j=S?JSON.stringify(S):cached;
+    if(j===cached){sessionStorage.removeItem('uuhee_rl');return !!cached;}
+    localStorage.setItem('uuhee_admin_settings',j);
+    var n=+(sessionStorage.getItem('uuhee_rl')||0);
+    if(n<4){sessionStorage.setItem('uuhee_rl',String(n+1));location.reload();return false;}
+    return !!cached;
+  }).catch(function(e){console.warn('cloud hydrate fail',e);return false;});
 })();
 </script>
 <script>
@@ -994,13 +987,13 @@ const DEF={
   schedule:{},
   holidays:[]
 };
-let S;try{S=JSON.parse(localStorage.getItem('uuhee_settings')||'{}');}catch(e){S={};}
+let S;try{S=JSON.parse(localStorage.getItem('uuhee_admin_settings')||'{}');}catch(e){S={};}
 Object.keys(DEF).forEach(k=>{if(S[k]==null)S[k]=JSON.parse(JSON.stringify(DEF[k]));});
 if(!S.photos)S.photos=[];
 if(!S.photos.length){(S.space||[]).forEach(function(p){if(p.img)S.photos.push({img:p.img,category:'공간',folder:p.branch||'',title:p.title||'',desc:p.desc||'',cover:false,order:p.order||0,link:p.link||''});});(S.gallery||[]).forEach(function(g){if(g.img)S.photos.push({img:g.img,category:'클래스',folder:g.folder||'',title:g.title||'',desc:g.desc||'',cover:g.cover||false,order:g.order||0,link:g.link||''});});}
 if(!S.photoFolders||!S.photoFolders.length){S.photoFolders=[];var _sf={};(S.photos||[]).forEach(function(p){var k=(p.category||'공간')+'|'+(p.folder||'');if(p.folder&&!_sf[k]){_sf[k]=1;S.photoFolders.push({category:p.category||'공간',name:p.folder,order:S.photoFolders.length+1});}});if(!S.photoFolders.length)S.photoFolders=[{category:'공간',name:'홍대',order:1},{category:'공간',name:'성수',order:2},{category:'갤러리',name:'갤러리',order:3}];}
-(function(){var nc=function(c){return c==='공간'?'공간':'갤러리';};(S.photoFolders||[]).forEach(function(f){f.category=nc(f.category);});(S.photos||[]).forEach(function(p){p.category=nc(p.category);});})();
-if(S.photos&&S.photos.length){if((S.space&&S.space.length)||(S.gallery&&S.gallery.length)){S.space=[];S.gallery=[];try{localStorage.setItem('uuhee_settings',JSON.stringify(S));}catch(e){}}}
+(function(){var nc=function(c){return (c==='공간'||c==='단체문의')?c:'갤러리';};(S.photoFolders||[]).forEach(function(f){f.category=nc(f.category);});(S.photos||[]).forEach(function(p){p.category=nc(p.category);});})();
+if(S.photos&&S.photos.length){if((S.space&&S.space.length)||(S.gallery&&S.gallery.length)){S.space=[];S.gallery=[];try{localStorage.setItem('uuhee_admin_settings',JSON.stringify(S));}catch(e){}}}
 (function(){ // 예전 방식(클라우드 미연동 시)으로 저장된 base64 이미지 잔재 제거 — 캐시 용량 폭증 및 더미데이터 재등록 방지
   var isD=function(v){return typeof v==='string'&&v.indexOf('data:')===0;};
   var changed=false;
@@ -1008,8 +1001,9 @@ if(S.photos&&S.photos.length){if((S.space&&S.space.length)||(S.gallery&&S.galler
   if(S.partners&&S.partners.length){S.partners.forEach(function(p){if(isD(p.logo)){p.logo='';changed=true;}});}
   if(S.conceptMedia&&S.conceptMedia.length){var beforeCm=S.conceptMedia.length;S.conceptMedia=S.conceptMedia.filter(function(u){return !isD(u&&u.url);});if(S.conceptMedia.length!==beforeCm)changed=true;}
   if(S.site){if(isD(S.site.heroImg)){S.site.heroImg='';changed=true;}if(isD(S.site.conceptImg)){S.site.conceptImg='';changed=true;}}
-  if(changed){try{localStorage.setItem('uuhee_settings',JSON.stringify(S));}catch(e){}}
+  if(changed){try{localStorage.setItem('uuhee_admin_settings',JSON.stringify(S));}catch(e){}}
 })();
+if(window.__cloud)window.__cloud.snap(S); // 여기까지가 '이 창이 처음 읽은 값'
 var __cloudSaving=false,__cloudSavePending=null; // null | 'all' | array of scope names
 /* 서버 저장이 언제 끝났는지(또는 실패했는지) 화면에 정확히 알려주기 위해 결과를 Promise로 돌려준다.
    이전에는 저장 요청만 던져놓고 곧바로 "저장됨 ✓"을 띄워서, 아직 저장 중이거나 실패한 경우에도
@@ -1052,7 +1046,7 @@ function __pushCloud(scope){
     throw e;
   });
 }
-function save(scope){var j=JSON.stringify(S);localStorage.setItem('uuhee_settings',j);return __pushCloud(scope);}
+function save(scope){var j=JSON.stringify(S);localStorage.setItem('uuhee_admin_settings',j);return __pushCloud(scope);}
 const branchNames=()=>S.branches.map(b=>b.name).filter(Boolean);
 
 function unlock(){$('#gate').style.display='none';$('#app').style.display='flex';renderAll();applyMenuVisibility();applyButtonPerms();}
@@ -1097,7 +1091,7 @@ function applyMenuVisibility(){
 /* ---------- 버튼 단위 CRUD 권한 게이트 ----------
    sel: 매칭할 CSS 선택자(closest로 검사). menu: 권한 메뉴 키. action: 'create'|'update'|'delete'
    또는 클릭 시점 상태에 따라 동작이 갈리는 버튼은 함수(el)=>action 을 대신 둔다.
-   "저장" 류 버튼은 한 번에 insert+update+delete를 처리하므로(replUpsert 등) update 권한 하나로 묶어 게이트한다
+   "저장" 류 버튼은 한 번에 insert+update+delete를 처리하므로(saveRows) update 권한 하나로 묶어 게이트한다
    — 행 추가/삭제는 이미 create/delete로 따로 막혀 있으므로 저장 시점엔 실제로 허용된 변경만 반영됨. */
 const CRUD_MAP=[
   {sel:'#subAdd',menu:'list',action:'create'},
@@ -1287,7 +1281,22 @@ $('#bulkApply')&&$('#bulkApply').addEventListener('click',function(){var picks=c
 $('#bkClose')&&$('#bkClose').addEventListener('click',function(){$('#bulkModal').style.display='none';});
 $('#bkCancel')&&$('#bkCancel').addEventListener('click',function(){$('#bulkModal').style.display='none';});
 $('#bulkModal')&&$('#bulkModal').addEventListener('click',function(e){if(e.target.id==='bulkModal')$('#bulkModal').style.display='none';});
-$('#bkApply')&&$('#bkApply').addEventListener('click',function(){var picks=window.__bkPicks||[];var from=+$('#bkFrom').value,to=+$('#bkTo').value,ig=$('#bkIgnore').checked;var aid=[],gid=[];picks.forEach(function(p){if(ig||(p.rec.status||1)===from){p.rec.status=to;if(p.rec.id)(p.w==='apps'?aid:gid).push(p.rec.id);}});if(window.__sb){if(aid.length)window.__sb.from('applications').update({status:to}).in('id',aid).select('id').then(function(r){var n=(r.data||[]).length;if(r.error||!n){console.warn(r.error);toast('상태 변경 실패','failed');alert('서버에 반영되지 않았습니다: '+((r.error&&r.error.message)||'로그인이 만료되었을 수 있습니다'));}else toast(n+'건의 상태를 바꿨습니다');});if(gid.length)window.__sb.from('inquiries').update({status:to}).in('id',gid).select('id').then(function(r){var n=(r.data||[]).length;if(r.error||!n){console.warn(r.error);toast('상태 변경 실패','failed');alert('서버에 반영되지 않았습니다: '+((r.error&&r.error.message)||'로그인이 만료되었을 수 있습니다'));}else toast(n+'건의 상태를 바꿨습니다');});}try{localStorage.setItem('uuhee_apps',JSON.stringify(apps));localStorage.setItem('uuhee_group',JSON.stringify(group));}catch(_){}renderSubs();renderOverview();$('#bulkModal').style.display='none';});
+$('#bkApply')&&$('#bkApply').addEventListener('click',function(){
+  var from=+$('#bkFrom').value,to=+$('#bkTo').value,ig=$('#bkIgnore').checked,ids={apps:[],group:[]};
+  (window.__bkPicks||[]).forEach(function(p){if(p.rec.id&&(ig||(p.rec.status||1)===from))ids[p.w==='apps'?'apps':'group'].push(p.rec.id);});
+  $('#bulkModal').style.display='none';
+  var total=ids.apps.length+ids.group.length;if(!total){toast('바꿀 항목이 없습니다');return;}
+  Promise.all([['applications',ids.apps],['inquiries',ids.group]].filter(function(x){return x[1].length;}).map(function(x){
+    var q=window.__sb.from(x[0]).update({status:to}).in('id',x[1]);
+    if(!ig)q=q.eq('status',from);  // 화면이 오래돼 그 사이 상태가 바뀐 건은 건드리지 않는다
+    return q.select('id').then(function(r){if(r.error)throw r.error;return r.data.length;});
+  })).then(function(ns){
+    var n=ns.reduce(function(a,b){return a+b;},0);
+    if(n)toast(n+'건의 상태를 바꿨습니다');
+    if(n<total)alert((total-n)+'건은 바꾸지 못했습니다. 그 사이 상태가 이미 바뀌었거나 로그인이 만료되었을 수 있습니다. 목록을 새로 불러옵니다.');
+  }).catch(function(e){toast('상태 변경 실패','failed');alert('서버에 반영되지 않았습니다: '+((e&&e.message)||e));})
+    .then(refreshSubmissionsFromCloud);
+});
 $('#bulkDel')&&$('#bulkDel').addEventListener('click',function(){var picks=checkedPicks();if(!picks.length){alert('선택된 항목이 없습니다.');return;}if(!confirm(picks.length+'건 삭제할까요?'))return;var aid=[],gid=[];picks.forEach(function(p){var arr=p.w==='apps'?apps:group;var r=arr[p.i];if(r&&r.id)(p.w==='apps'?aid:gid).push(r.id);});if(window.__sb){if(aid.length)window.__sb.from('applications').delete().in('id',aid).select('id').then(function(r){var n=(r.data||[]).length;if(r.error||!n){console.warn(r.error);toast('삭제 실패','failed');alert('서버에 반영되지 않았습니다: '+((r.error&&r.error.message)||'로그인이 만료되었을 수 있습니다'));}else toast(n+'건을 삭제했습니다');});if(gid.length)window.__sb.from('inquiries').delete().in('id',gid).select('id').then(function(r){var n=(r.data||[]).length;if(r.error||!n){console.warn(r.error);toast('삭제 실패','failed');alert('서버에 반영되지 않았습니다: '+((r.error&&r.error.message)||'로그인이 만료되었을 수 있습니다'));}else toast(n+'건을 삭제했습니다');});}apps=apps.filter(function(a){return aid.indexOf(a.id)<0;});group=group.filter(function(g){return gid.indexOf(g.id)<0;});try{localStorage.setItem('uuhee_apps',JSON.stringify(apps));localStorage.setItem('uuhee_group',JSON.stringify(group));}catch(_){}renderSubs();renderOverview();});
 $('#subRefresh')&&$('#subRefresh').addEventListener('click',function(){var b=this;b.disabled=true;b.textContent='불러오는 중';Promise.resolve(refreshSubmissionsFromCloud()).then(function(){b.disabled=false;b.textContent='새로고침';toast('최신 내역을 불러왔습니다');});});
 $('#subAdd')&&$('#subAdd').addEventListener('click',function(){openSubEditNew(SUBTAB==='group'?'group':'apps');});
@@ -1300,18 +1309,41 @@ function buildSeBody(w,r){var h=seField('상태','status',r.status||1,'st');
   if(w==='apps'){h+=seSel('지점','branchId',r.branchId,branchOpts());h+=seSel('클래스','classId',r.classId,classOpts());h+=seField('용량','size',r.size);h+=seField('날짜','date',r.date);h+=seField('시간','time',r.time);h+=seField('인원','people',r.people);h+=seField('결제금액(총액)','estimate',r.estimate);h+=seField('예약금 (비우면 자동)','deposit',(r.deposit==null?'':r.deposit));h+=seSel('결제상태(예약 시)','payStatus',payStatusOf(r),PAY_ST);h+=seSel('잔액결제방법','balanceMethod',r.balanceMethod||'',BAL_ST);h+=seField('이름','name',r.name);h+=seField('연락처','phone',r.phone);h+=seField('이메일','email',r.email);h+=seField('남길 말','msg',r.msg,'ta');}
   else{h+=seField('유형','type',r.type);h+=seField('신청 용량','volume',r.volume);h+=seSel('지점','branchId',r.branchId,branchOpts());h+=seField('회사/단체','company',r.company);h+=seField('담당자','name',r.name);h+=seField('연락처','phone',r.phone);h+=seField('이메일','email',r.email);h+=seField('문의 내용','msg',r.msg,'ta');}
   h+=seField('메모','memo',r.memo,'ta');return h;}
-function openSubEdit(w,i){EW=w;EI=i;ENEW=null;var r=(w==='apps')?apps[i]:group[i];if(!r)return;$('#seBody').innerHTML=buildSeBody(w,r);$('#seTitle').textContent=(w==='apps'?'클래스 신청':'단체·기업 문의')+' 수정';$('#seDelete').style.display='';var st=S.site||{};$('#seReceipt').style.display=(w==='apps'&&st.notifyReceiptOn!==false)?'':'none';$('#seConfirm').style.display=(w==='apps'&&st.notifyConfirmOn!==false)?'':'none';$('#seInquiry').style.display=(w==='group'&&st.notifyInquiryOn!==false)?'':'none';$('#seGroupConfirm').style.display=(w==='group'&&st.notifyConfirmOn!==false)?'':'none';$('#subEdit').style.display='flex';}
+function openSubEdit(w,i){EW=w;EI=i;ENEW=null;var r=(w==='apps')?apps[i]:group[i];if(!r)return;$('#seBody').innerHTML=buildSeBody(w,r);SE0=seVals();$('#seTitle').textContent=(w==='apps'?'클래스 신청':'단체·기업 문의')+' 수정';$('#seDelete').style.display='';var st=S.site||{};$('#seReceipt').style.display=(w==='apps'&&st.notifyReceiptOn!==false)?'':'none';$('#seConfirm').style.display=(w==='apps'&&st.notifyConfirmOn!==false)?'':'none';$('#seInquiry').style.display=(w==='group'&&st.notifyInquiryOn!==false)?'':'none';$('#seGroupConfirm').style.display=(w==='group'&&st.notifyConfirmOn!==false)?'':'none';$('#subEdit').style.display='flex';}
 function openSubEditNew(w){EW=w;EI=-1;ENEW={status:1};if(w==='apps')ENEW.people='1';$('#seBody').innerHTML=buildSeBody(w,ENEW);$('#seTitle').textContent=(w==='apps'?'클래스 신청':'단체·기업 문의')+' 추가';$('#seDelete').style.display='none';$('#seReceipt').style.display='none';$('#seConfirm').style.display='none';$('#seInquiry').style.display='none';$('#seGroupConfirm').style.display='none';$('#subEdit').style.display='flex';}
 function closeSubEdit(){$('#subEdit').style.display='none';EW=null;EI=null;ENEW=null;}
-function collectSe(r){$$('#seBody [data-fk]').forEach(function(el){var k=el.getAttribute('data-fk');var v=el.value;if(k==='status')v=+v||1;r[k]=v;});}
+var SE0={};  // 상세 창을 열었을 때의 칸 값. 저장할 때 이것과 달라진 칸만 보낸다.
+function seVals(){var o={};$$('#seBody [data-fk]').forEach(function(el){var k=el.getAttribute('data-fk');o[k]=(k==='status')?(+el.value||1):el.value;});return o;}
+// 확정 카톡은 서버가 상태까지 바꾼다 — 열려 있는 창도 맞춰 둔다.
+function seSetStatus(v){var el=$('#seBody [data-fk="status"]');if(el)el.value=v;SE0.status=v;}
+var COL_LAB={status:'상태',memo:'메모',pay_status:'결제상태',balance_method:'잔액결제방법',deposit:'예약금',estimate:'결제금액',sdate:'날짜',stime:'시간',people:'인원',size:'용량',name:'이름',phone:'연락처',email:'이메일',msg:'남길 말',branch_id:'지점',class_id:'클래스'};
 function payloadOf(w,r){
   var bid=(r.branchId===''||r.branchId==null?null:parseInt(r.branchId,10));
   var cid=(r.classId===''||r.classId==null?null:parseInt(r.classId,10));
   // branch/cls(이름)는 지우지 않고 id에서 다시 만들어 넣는다 — 카톡 템플릿·CSV가 쓰는 표시용 스냅샷.
   if(w==='apps')return {status:r.status,branch_id:bid,class_id:cid,branch:(branchNameById(bid)||r.branch),cls:(classNameById(cid)||r.class),size:r.size,sdate:r.date,stime:r.time,people:(r.people===''||r.people==null?null:parseInt(r.people,10)),name:r.name,phone:r.phone,email:r.email,msg:r.msg,estimate:(r.estimate===''||r.estimate==null||isNaN(+r.estimate)?null:Number(r.estimate)),deposit:(r.deposit===''||r.deposit==null||isNaN(+r.deposit)?null:Number(r.deposit)),pay_status:(r.payStatus||null),balance_method:(r.balanceMethod||null),memo:r.memo};return {status:r.status,itype:r.type,volume:r.volume,branch_id:bid,branch:(branchNameById(bid)||r.branch),company:r.company,name:r.name,phone:r.phone,email:r.email,msg:r.msg,memo:r.memo};}
 function saveSubEdit(){if(EW==null)return;var w=EW,tbl=(w==='apps')?'applications':'inquiries';
-  if(EI===-1){var nr=ENEW||{status:1};collectSe(nr);nr.status=nr.status||1;var pl=payloadOf(w,nr);if(window.__sb){window.__sb.from(tbl).insert(pl).then(function(res){if(res.error){toast('추가 실패','failed');alert('추가 실패: '+res.error.message);return;}toast('추가되었습니다');refreshSubmissionsFromCloud();}).catch(function(e){alert('추가 실패: '+(e.message||e));});}else{nr.ts=Date.now();(w==='apps'?apps:group).push(nr);try{localStorage.setItem(w==='apps'?'uuhee_apps':'uuhee_group',JSON.stringify(w==='apps'?apps:group));}catch(_){}renderSubs();renderOverview();}closeSubEdit();return;}
-  var r=(w==='apps')?apps[EI]:group[EI];if(!r){closeSubEdit();return;}collectSe(r);var id=r.id,pl2=payloadOf(w,r);if(window.__sb&&id)window.__sb.from(tbl).update(pl2).eq('id',id).select('id').then(function(res){if(res.error){toast('저장 실패','failed');alert('저장 실패: '+res.error.message);}else if(!res.data||!res.data.length){toast('저장 실패','failed');alert('서버에 반영되지 않았습니다. 로그인이 만료되었을 수 있으니 다시 로그인해 주세요.');}else toast('저장되었습니다');});try{localStorage.setItem(w==='apps'?'uuhee_apps':'uuhee_group',JSON.stringify(w==='apps'?apps:group));}catch(_){}renderSubs();renderOverview();closeSubEdit();
+  if(EI===-1){var nr=ENEW||{status:1};Object.assign(nr,seVals());nr.status=nr.status||1;var pl=payloadOf(w,nr);if(window.__sb){window.__sb.from(tbl).insert(pl).then(function(res){if(res.error){toast('추가 실패','failed');alert('추가 실패: '+res.error.message);return;}toast('추가되었습니다');refreshSubmissionsFromCloud();}).catch(function(e){alert('추가 실패: '+(e.message||e));});}else{nr.ts=Date.now();(w==='apps'?apps:group).push(nr);try{localStorage.setItem(w==='apps'?'uuhee_apps':'uuhee_group',JSON.stringify(w==='apps'?apps:group));}catch(_){}renderSubs();renderOverview();}closeSubEdit();return;}
+  var r=(w==='apps')?apps[EI]:group[EI];if(!r||!r.id){closeSubEdit();return;}
+  // 바꾼 칸만 보낸다 — 창을 열어둔 사이 입금 자동매칭이 바꾼 상태·결제상태를 옛값으로 되돌리지 않도록.
+  var now=seVals(),chg={};Object.keys(now).forEach(function(k){if(now[k]!==SE0[k])chg[k]=now[k];});
+  var before=payloadOf(w,r),next=payloadOf(w,Object.assign({},r,chg)),patch={};
+  Object.keys(next).forEach(function(c){if(next[c]!==before[c])patch[c]=next[c];});
+  if(!Object.keys(patch).length){toast('바뀐 내용이 없습니다');closeSubEdit();return;}
+  var btn=$('#seSave');btn.disabled=true;
+  window.__sb.from(tbl).select('*').eq('id',r.id).maybeSingle().then(function(q){
+    if(q.error)throw q.error;
+    if(!q.data)throw new Error('이 건을 찾을 수 없습니다. 이미 삭제되었거나 로그인이 만료되었을 수 있습니다.');
+    // 내가 고친 바로 그 칸을 다른 곳에서도 고쳤으면 덮어쓰기 전에 묻는다.
+    var cur=payloadOf(w,w==='apps'?rowApp(q.data):rowGroup(q.data));
+    var clash=Object.keys(patch).filter(function(c){return COL_LAB[c]&&cur[c]!==before[c]&&cur[c]!==patch[c];});
+    if(clash.length&&!confirm('이 창을 여신 뒤에 다른 곳에서 먼저 바뀐 항목이 있습니다.\n\n'+clash.map(function(c){return '· '+COL_LAB[c]+' : '+(c==='status'?STLAB[cur[c]]:c==='pay_status'||c==='balance_method'?payLab(cur[c]):(cur[c]==null?'':cur[c]));}).join('\n')+'\n\n지금 입력하신 값으로 덮어쓸까요?'))return;
+    return window.__sb.from(tbl).update(patch).eq('id',r.id).select('id').then(function(res){
+      if(res.error)throw res.error;
+      if(!res.data.length)throw new Error('서버에 반영되지 않았습니다. 로그인이 만료되었을 수 있으니 다시 로그인해 주세요.');
+      toast('저장되었습니다');closeSubEdit();return refreshSubmissionsFromCloud();
+    });
+  }).catch(function(e){toast('저장 실패','failed');alert('저장 실패: '+((e&&e.message)||e));}).then(function(){btn.disabled=false;});
 }
 function delSubEdit(){if(EW==null||EI===-1)return;if(!confirm('이 건을 삭제할까요?'))return;var w=EW,arr=(w==='apps')?apps:group;var id=arr[EI]&&arr[EI].id,tbl=(w==='apps')?'applications':'inquiries';if(window.__sb&&id)window.__sb.from(tbl).delete().eq('id',id).select('id').then(function(r){if(r.error||!r.data||!r.data.length){console.warn(r.error);toast('삭제 실패','failed');}else toast('삭제되었습니다');});arr.splice(EI,1);localStorage.setItem(w==='apps'?'uuhee_apps':'uuhee_group',JSON.stringify(arr));renderSubs();renderOverview();closeSubEdit();}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-edit]');if(b){openSubEdit(b.getAttribute('data-edit'),+b.getAttribute('data-i'));}});
@@ -1494,7 +1526,7 @@ $('#msgPrimary')&&$('#msgPrimary').addEventListener('click',function(){
     callSendKakao({kind:isGroupConfirm?'inquiry-confirm':'inquiry-receipt',id:gid}).then(function(res){
       btn.disabled=false;
       gr.kakaoNotice=isGroupConfirm?KN_CONFIRM:KN_RECEIPT;
-      if(isGroupConfirm)gr.status=3;
+      if(isGroupConfirm){gr.status=3;seSetStatus(3);}
       try{localStorage.setItem('uuhee_group',JSON.stringify(group));}catch(_){}
       renderSubs();renderOverview();
       $('#msgResult').textContent=(res&&res.alreadySent)?'이미 발송된 건입니다.':'발송 성공 ✓';
@@ -1511,7 +1543,7 @@ $('#msgPrimary')&&$('#msgPrimary').addEventListener('click',function(){
   callSendKakao({kind:isConfirm?'app-confirm':'app-receipt',id:id}).then(function(res){
     btn.disabled=false;
     r.kakaoNotice=isConfirm?KN_CONFIRM:KN_RECEIPT;
-    if(isConfirm)r.status=3;
+    if(isConfirm){r.status=3;seSetStatus(3);}
     try{localStorage.setItem('uuhee_apps',JSON.stringify(apps));}catch(_){}
     renderSubs();renderOverview();
     $('#msgResult').textContent=(res&&res.alreadySent)?'이미 발송된 건입니다.':'발송 성공 ✓';
@@ -1921,8 +1953,8 @@ function renderCal(){
 function selectSchedDate(ds){schedDate=ds;var key=schedBranchId+'|'+ds;
   schedRows=(S.schedule&&S.schedule[key])?S.schedule[key].map(function(r){return Object.assign({},r);}):[];
   renderCal();renderSchedEditor();}
-// 취소(5)·환불완료(7)는 서버 정원 트리거에서도 빼므로 여기서도 뺀다 — 안 그러면 취소된 건이 정원을 계속 잡아먹는 것처럼 보인다.
-function liveApp(a){return [5,7].indexOf(+(a.status||1))<0;}
+// 취소(5)·환불완료(7)·초과(9)는 서버 정원 트리거에서도 빼므로 여기서도 뺀다 — 안 그러면 취소된 건이 정원을 계속 잡아먹는 것처럼 보인다.
+function liveApp(a){return [5,7,9].indexOf(+(a.status||1))<0;}
 // 이름이 아니라 id로 맞춘다 — 지점·클래스 이름을 바꿔도 기존 예약이 정원에서 빠지지 않도록.
 function bookedForDay(classId,tm){var bid=schedBranchId;var n=0;(typeof apps!=='undefined'?apps:[]).forEach(function(a){if(liveApp(a)&&String(a.branchId)===String(bid)&&a.date===schedDate&&a.time===tm&&(!classId||String(a.classId)===String(classId))){n+=parseInt(a.people||'0',10)||0;}});return n;}
 function appsSummaryForDate(ds){var bid=schedBranchId;var count=0,people=0;(typeof apps!=='undefined'?apps:[]).forEach(function(a){if(liveApp(a)&&String(a.branchId)===String(bid)&&a.date===ds){count++;people+=parseInt(a.people||'0',10)||0;}});return {count:count,people:people};}
@@ -1964,7 +1996,7 @@ function buildSchedule(){
     if(e.target.id==='schedPaste'){if(!schedClip){pasteMode=false;renderPasteBar();return;}var targets=selDates.length?selDates.slice():(schedDate?[schedDate]:[]);if(!targets.length){alert('붙여넣을 날짜를 선택하세요.');return;}if(!S.schedule)S.schedule={};
       var pasteJobs=[];
       targets.forEach(function(ds){var rowsCopy=schedClip.map(function(r){return Object.assign({},r);});S.schedule[schedBranchId+'|'+ds]=rowsCopy;var hk=schedBranchId+'|'+ds,hi=(S.holidays||[]).indexOf(hk);var wasHoliday=hi>-1;if(wasHoliday)S.holidays.splice(hi,1);pasteJobs.push({ds:ds,rows:rowsCopy,wasHoliday:wasHoliday});});
-      try{localStorage.setItem('uuhee_settings',JSON.stringify(S));}catch(_){}
+      try{localStorage.setItem('uuhee_admin_settings',JSON.stringify(S));}catch(_){}
       pasteMode=false;selDates=[];dragging=false;renderCal();renderPasteBar();renderSchedEditor();
       if(window.__cloud&&window.__cloud.saveScheduleDate){
         if(window.__busy)window.__busy('일정 저장 중...',targets.length+'개 날짜를 저장하고 있습니다');
@@ -1980,7 +2012,7 @@ function buildSchedule(){
       if(!S.schedule)S.schedule={};
       var rowsCopy=schedRows.map(function(r){return Object.assign({},r);});
       S.schedule[schedBranchId+'|'+schedDate]=rowsCopy;
-      try{localStorage.setItem('uuhee_settings',JSON.stringify(S));}catch(_){}
+      try{localStorage.setItem('uuhee_admin_settings',JSON.stringify(S));}catch(_){}
       renderCal();
       if(window.__cloud&&window.__cloud.saveScheduleDate){
         if(window.__busy)window.__busy('일정 저장 중...',schedDate);
@@ -1992,7 +2024,7 @@ function buildSchedule(){
     if(e.target.id==='schedHol'){var k=schedBranchId+'|'+schedDate;if(!S.holidays)S.holidays=[];var ix=S.holidays.indexOf(k);
       if(ix>-1){
         S.holidays.splice(ix,1);
-        try{localStorage.setItem('uuhee_settings',JSON.stringify(S));}catch(_){}
+        try{localStorage.setItem('uuhee_admin_settings',JSON.stringify(S));}catch(_){}
         renderCal();renderSchedEditor();
         if(window.__cloud&&window.__cloud.saveHolidayToggle)window.__cloud.saveHolidayToggle(schedBranchId,schedDate,false).then(function(){toast('휴무일을 해제했습니다');}).catch(function(err){toast('저장 실패','failed');alert('서버 저장 실패: '+((err&&err.message)||err));});
         return;
@@ -2000,14 +2032,14 @@ function buildSchedule(){
       var sum=appsSummaryForDate(schedDate);
       if(sum.count>0&&!confirm(schedDate+'는 신청데이터가 '+sum.count+'건('+sum.people+'명) 있습니다. 휴무일로 지정하시겠습니까?'))return;
       S.holidays.push(k);
-      try{localStorage.setItem('uuhee_settings',JSON.stringify(S));}catch(_){}
+      try{localStorage.setItem('uuhee_admin_settings',JSON.stringify(S));}catch(_){}
       renderCal();renderSchedEditor();
       if(window.__cloud&&window.__cloud.saveHolidayToggle)window.__cloud.saveHolidayToggle(schedBranchId,schedDate,true).then(function(){toast('휴무일로 지정했습니다');}).catch(function(err){toast('저장 실패','failed');alert('서버 저장 실패: '+((err&&err.message)||err));});
       return;}
     if(e.target.id==='schedClear'){var anyB2=schedRows.some(function(r){return bookedForDay(r.classId,r.time)>0;});if(anyB2&&!confirm('이 날짜에 접수된 신청이 있습니다. 개별설정을 해제할까요?'))return;
       var k2=schedBranchId+'|'+schedDate;if(S.schedule)delete S.schedule[k2];
       schedRows=defSlots(schedBranchId);
-      try{localStorage.setItem('uuhee_settings',JSON.stringify(S));}catch(_){}
+      try{localStorage.setItem('uuhee_admin_settings',JSON.stringify(S));}catch(_){}
       renderCal();renderSchedEditor();
       if(window.__cloud&&window.__cloud.saveScheduleDate)window.__cloud.saveScheduleDate(schedBranchId,schedDate,[]).then(function(){toast('이 날짜의 설정을 비웠습니다');}).catch(function(err){toast('저장 실패','failed');alert('서버 저장 실패: '+((err&&err.message)||err));});
       return;}
@@ -2178,14 +2210,20 @@ function renderAccounts(){
 }
 
 /* 모든 정의 이후 — 기존 로그인 세션이 있으면 게이트 없이 자동 진입, 없으면 로그인 게이트 표시 */
+var str=function(v){return v==null?'':String(v);};
+function rowApp(a,qty){var s=str;return {id:a.id,status:(a.status||1),memo:s(a.memo),branch:s(a.branch),class:s(a.cls),size:s(a.size),date:s(a.sdate),time:s(a.stime),people:(a.people==null?'':String(a.people)),name:s(a.name),phone:fmtPhone(s(a.phone)),email:s(a.email),msg:s(a.msg),estimate:a.estimate,payMethod:s(a.pay_method),deposit:a.deposit,payStatus:s(a.pay_status),balanceMethod:s(a.balance_method),classId:a.class_id,branchId:a.branch_id,kakaoNotice:(a.kakao_notice==null?null:+a.kakao_notice),qty:qty||null,ts:a.created_at?Date.parse(a.created_at):Date.now()};}
+function rowGroup(g){var s=str;return {id:g.id,branchId:g.branch_id,status:(g.status||1),memo:s(g.memo),type:s(g.itype),volume:s(g.volume),branch:s(g.branch),company:s(g.company),name:s(g.name),phone:fmtPhone(s(g.phone)),email:s(g.email),size:s(g.isize),msg:s(g.msg),kakaoNotice:(g.kakao_notice==null?null:+g.kakao_notice),ts:g.created_at?Date.parse(g.created_at):Date.now()};}
 function refreshSubmissionsFromCloud(){
   if(!window.__sb)return;
   var s=function(v){return v==null?'':String(v);};
   return Promise.all([window.__sb.from('applications').select('*').order('id'),window.__sb.from('inquiries').select('*').order('id'),window.__sb.from('application_items').select('*')]).then(function(r){
     if(r[0].error||r[1].error){console.warn('subs load',r[0].error||r[1].error);return;}
     var itemsBy={};(r[2].data||[]).forEach(function(it){var k=it.application_id;(itemsBy[k]=itemsBy[k]||{})[s(it.size)]=it.qty;});
-    apps=(r[0].data||[]).map(function(a){return {id:a.id,status:(a.status||1),memo:s(a.memo),branch:s(a.branch),class:s(a.cls),size:s(a.size),date:s(a.sdate),time:s(a.stime),people:(a.people==null?'':String(a.people)),name:s(a.name),phone:fmtPhone(s(a.phone)),email:s(a.email),msg:s(a.msg),estimate:a.estimate,payMethod:s(a.pay_method),deposit:a.deposit,payStatus:s(a.pay_status),balanceMethod:s(a.balance_method),classId:a.class_id,branchId:a.branch_id,kakaoNotice:(a.kakao_notice==null?null:+a.kakao_notice),qty:itemsBy[a.id]||null,ts:a.created_at?Date.parse(a.created_at):Date.now()};});
-    group=(r[1].data||[]).map(function(g){return {id:g.id,branchId:g.branch_id,status:(g.status||1),memo:s(g.memo),type:s(g.itype),volume:s(g.volume),branch:s(g.branch),company:s(g.company),name:s(g.name),phone:fmtPhone(s(g.phone)),email:s(g.email),size:s(g.isize),msg:s(g.msg),kakaoNotice:(g.kakao_notice==null?null:+g.kakao_notice),ts:g.created_at?Date.parse(g.created_at):Date.now()};});
+    var openId=(EW&&EI>=0)?((EW==='apps'?apps:group)[EI]||{}).id:null;
+    apps=(r[0].data||[]).map(function(a){return rowApp(a,itemsBy[a.id]);});
+    group=(r[1].data||[]).map(rowGroup);
+    // 상세 창은 목록의 '몇 번째'로 건을 가리킨다 — 목록이 바뀌면 다른 사람 건을 가리킬 수 있어 id로 다시 찾는다.
+    if(openId!=null){var ix=(EW==='apps'?apps:group).findIndex(function(x){return x.id===openId;});if(ix<0)closeSubEdit();else EI=ix;}
     try{localStorage.setItem('uuhee_apps',JSON.stringify(apps));localStorage.setItem('uuhee_group',JSON.stringify(group));}catch(e){}
     renderLists();renderOverview();
   }).catch(function(e){console.warn('subs refresh',e);});

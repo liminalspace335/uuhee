@@ -954,6 +954,8 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       sb.from('holidays').select('*').order('id'),
       sb.from('concept_media').select('*').order('ord'), sb.from('class_branches').select('*')
     ]).then(function(r){
+      // 하나라도 못 읽었으면 여기서 멈춘다 — 실패한 표를 '빈 표'로 알고 캐시하면 화면에서 통째로 사라진다.
+      r.forEach(function(x){if(x.error)throw x.error;});
       var site=(r[0].data||[])[0], legal=(r[1].data||[])[0];
       var br=r[2].data||[],cl=r[3].data||[],de=r[4].data||[],sl=r[5].data||[],pa=r[6].data||[],ph=r[7].data||[],pf=r[8].data||[],sc=r[9].data||[],ho=r[10].data||[];
       var cm=r[11].data||[],cb=r[12].data||[];
