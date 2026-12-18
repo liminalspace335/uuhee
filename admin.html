@@ -1237,7 +1237,7 @@ function won(v){return (v===''||v==null||isNaN(+v))?'-':('\u20a9'+Number(v).toLo
    최종결제  : 잔액결제가 있으면 그 값, 없으면 결제상태 — 즉 '이 건을 최종적으로 어떻게 받았나'. */
 var PAYM_LAB={transfer:'계좌이체',smartstore:'스마트스토어 카드결제',onsite:'현장 카드결제(예약금)'};
 var PAY_ST=[['transfer_wait','입금대기'],['transfer_done','계좌완'],['deposit_wait','예약금대기'],['deposit_done','예약금 완'],['card','카드결제'],['store_wait','스토어대기'],['store','스토어'],['somssidang','솜씨당'],['jumaltori','주말토리'],['taling','탈잉'],['deposit_refund','예약금 환불']];
-var BAL_ST=[['transfer_done','계좌완'],['card','카드결제'],['store','스토어']];
+var BAL_ST=[['transfer_done','계좌완'],['card','카드결제'],['cash','현금'],['store','스토어']];
 function payLab(code,list){if(!code)return '';var L=(list||PAY_ST.concat(BAL_ST));for(var i=0;i<L.length;i++)if(L[i][0]===code)return L[i][1];return code;}
 function payMethodLab(code){return PAYM_LAB[code]||code||'';}
 function payStatusOf(r){if(r.payStatus)return r.payStatus;var m=r.payMethod||'';if(m==='onsite')return 'deposit_wait';if(m==='smartstore')return 'store_wait';if(m==='transfer')return 'transfer_wait';return '';}
