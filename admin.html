@@ -1063,7 +1063,24 @@ function __pushCloud(scope){
     throw e;
   });
 }
-function save(scope){var j=JSON.stringify(S);localStorage.setItem('uuhee_admin_settings',j);return __pushCloud(scope);}
+// 배포 전에 열어둔 창은 옛 코드로 돌아, 새로 생긴 칸을 빼고 저장하면서도 '저장됨'이라고 나온다.
+// 서버의 어드민 파일이 지금 열린 것보다 새것이면 새로고침하라고 알린다.
+function checkNewVersion(){
+  if(document.getElementById('newVer')||!/^http/.test(location.protocol))return;
+  var mine=Date.parse(document.lastModified);
+  fetch(location.pathname,{method:'HEAD',cache:'no-store'}).then(function(r){
+    var latest=Date.parse(r.headers.get('last-modified')||'');
+    if(!r.ok||!(latest>mine+1000)||document.getElementById('newVer'))return;
+    var b=document.createElement('div');b.id='newVer';b.setAttribute('role','alert');
+    b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:500;background:#8a2f22;color:#fff;padding:12px 16px;font-size:13px;font-weight:600;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap';
+    b.innerHTML='<span>어드민이 새로 바뀌었습니다. 이 창에서 저장하면 일부가 빠질 수 있으니 새로고침해 주세요.</span><button type="button" style="background:#fff;color:#8a2f22;border:0;border-radius:4px;padding:6px 14px;font-weight:700;cursor:pointer">새로고침</button>';
+    b.querySelector('button').addEventListener('click',function(){location.reload();});
+    document.body.appendChild(b);
+  }).catch(function(){});
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)checkNewVersion();});
+window.addEventListener('focus',checkNewVersion);
+function save(scope){var j=JSON.stringify(S);checkNewVersion();localStorage.setItem('uuhee_admin_settings',j);return __pushCloud(scope);}
 const branchNames=()=>S.branches.map(b=>b.name).filter(Boolean);
 
 function unlock(){$('#gate').style.display='none';$('#app').style.display='flex';renderAll();applyMenuVisibility();applyButtonPerms();}
