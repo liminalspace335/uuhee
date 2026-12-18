@@ -439,12 +439,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
           <div class="row-tools"><h3 style="flex:1">클래스 설정 (날짜별 운영)</h3>
             <label style="font-size:12px;color:var(--ink-soft)">지점</label>
             <select id="schedBranch" style="width:auto;min-width:160px"></select></div>
-          <div class="desc">달력에서 날짜를 클릭해 그 날 운영할 클래스·시간·정원을 설정합니다. 클래스가 설정되지 않은 날은 비어 있으며, '기본값 적용'을 누르면 '신청관리 기본값'이 들어옵니다. '이 날짜 복사' 후 다른 날짜(드래그로 여러 날)를 선택해 붙여넣을 수 있습니다.</div>
+          <div class="desc">달력에서 날짜를 클릭해 그 날 운영할 클래스·시간·정원을 설정합니다. 클래스가 설정되지 않은 날은 비어 있으며, '기본값 적용'을 누르면 '신청관리 기본값'이 들어옵니다. 한 달을 한꺼번에 열려면 달력 아래 '이 달 기본값으로 열기'를 누르세요. '이 날짜 복사' 후 다른 날짜(드래그로 여러 날)를 선택해 붙여넣을 수 있습니다.</div>
           <div id="schedPasteBar" style="display:none"></div>
           <div class="sched-grid">
             <div>
               <div class="cal-top"><button class="btn ghost" id="schedPrev">‹</button><span class="mo" id="schedMo"></span><button class="btn ghost" id="schedNext">›</button><button class="btn ghost" id="schedToday" style="margin-left:8px">오늘</button></div>
               <div class="cal" id="schedCal"></div>
+              <div class="row-tools" id="schedMonthBar" style="margin:14px 0 0;font-size:12px;color:var(--ink-soft)"><span>쉬는 요일</span><label style="display:inline-flex;align-items:center;gap:3px"><input type="checkbox" data-rest="0" style="width:auto">일</label><label style="display:inline-flex;align-items:center;gap:3px"><input type="checkbox" data-rest="1" style="width:auto">월</label><label style="display:inline-flex;align-items:center;gap:3px"><input type="checkbox" data-rest="2" style="width:auto">화</label><label style="display:inline-flex;align-items:center;gap:3px"><input type="checkbox" data-rest="3" style="width:auto">수</label><label style="display:inline-flex;align-items:center;gap:3px"><input type="checkbox" data-rest="4" style="width:auto">목</label><label style="display:inline-flex;align-items:center;gap:3px"><input type="checkbox" data-rest="5" style="width:auto">금</label><label style="display:inline-flex;align-items:center;gap:3px"><input type="checkbox" data-rest="6" style="width:auto">토</label><button class="btn ghost" id="schedMonth">이 달 기본값으로 열기</button></div>
             </div>
             <div id="schedEditor"></div>
           </div>
@@ -688,11 +689,25 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
   }
   // 날짜 하나(schedule)/휴무일 키 하나(holidays)만 건드리는 저장 — 캘린더 저장이 테이블 전체를
   // 지우고 다시 쓰던 방식(repl)을 쓰면서 반복적으로 중복·유실 사고가 났던 문제의 근본 원인을 없앤다.
-  function saveScheduleDate(branchId,sdate,rows){
-    var payload=(rows||[]).map(function(r){
+  function schedPayload(branchId,sdate,rows){
+    return (rows||[]).map(function(r){
       var c=(S.classes||[]).filter(function(x){return String(x.id)===String(r.classId);})[0];
       return {branch_id:N(branchId),branch:bnById(branchId),sdate:s(sdate),class_id:(r.classId===''||r.classId==null?null:N(r.classId)),cls:c?c.name:'',stime:s(r.time),cap:N(r.cap)};
     });
+  }
+  // 이 기간에 이미 설정했거나 휴무인 날짜. 다른 창에서 막 연 날을 두 번 넣지 않도록 서버에 직접 묻는다.
+  // ponytail: 한 번에 1000행까지만 온다(지점 하나·한 달이면 200행 안팎). 클래스가 5개쯤 되면 페이지로 나눠 읽을 것.
+  function takenDates(branchId,from,to){
+    return Promise.all(['schedule','holidays'].map(function(tb){
+      return sb.from(tb).select('sdate').eq('branch_id',N(branchId)).gte('sdate',from).lte('sdate',to).then(function(r){if(r.error)throw r.error;return r.data.map(function(x){return x.sdate;});});
+    })).then(function(r){return r[0].concat(r[1]);});
+  }
+  // 비어 있는 날들을 한 번에 연다. 추가만 하고 지우지 않는다. 요청 하나라 전부 들어가거나 전부 안 들어간다.
+  function openDates(branchId,dates,rows){
+    return sb.from('schedule').insert([].concat.apply([],dates.map(function(d){return schedPayload(branchId,d,rows);}))).select('id').then(wrote);
+  }
+  function saveScheduleDate(branchId,sdate,rows){
+    var payload=schedPayload(branchId,sdate,rows);
     return sb.from('schedule').select('id').eq('branch_id',N(branchId)).eq('sdate',sdate).then(function(r){
       if(r.error)throw r.error;
       var oldIds=(r.data||[]).map(function(x){return x.id;});
@@ -868,6 +883,8 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     pushSettings:pushSettings,
     snap:snap,
     saveScheduleDate:saveScheduleDate,
+    takenDates:takenDates,
+    openDates:openDates,
     saveHolidayToggle:saveHolidayToggle,
     uploadFile:function(file){if(!file)return Promise.reject(new Error('no file'));
       function putToStorage(f){
@@ -1116,6 +1133,7 @@ const CRUD_MAP=[
   {sel:'#schedClear',menu:'schedule',action:'delete'},
   {sel:'#schedHol',menu:'schedule',action:function(){var k=schedBranchId+'|'+schedDate;return (S.holidays||[]).indexOf(k)>-1?'delete':'create';}},
   {sel:'#schedPaste',menu:'schedule',action:'update'},
+  {sel:'#schedMonth',menu:'schedule',action:'create'},
   {sel:'[data-add]',menu:'settings',action:'create'},
   {sel:'[data-rm]',menu:'settings',action:'delete'},
   {sel:'[data-save]',menu:'settings',action:'update'},
@@ -1986,6 +2004,31 @@ function renderSchedEditor(){
     +'</tbody></table>'
     +'<div class="row-tools" style="margin-top:14px;gap:8px"><button class="btn ghost" id="schedAdd">+ 시간대 추가</button><button class="btn ghost" id="schedDefault">기본값 적용</button><button class="btn ghost" id="schedCopy">이 날짜 복사</button><span class="sp"></span><button class="btn ghost" id="schedHol">'+(hol?'휴무 해제':'휴무일 지정')+'</button><button class="btn ghost" id="schedClear">개별설정 해제</button><button class="btn gold" id="schedSave">이 날짜 저장</button></div>';
 }
+function openMonth(){
+  var rows=defSlots(schedBranchId).filter(function(r){return r.classId&&r.time;});
+  if(!rows.length){alert(schedBranch+'의 기본 시간대가 없습니다. 환경설정 › 신청관리 기본값에서 먼저 등록해 주세요.');return;}
+  var bid=schedBranchId,y=schedMonth.getFullYear(),m=schedMonth.getMonth(),today=ymd(new Date());
+  var rest=$$('#schedMonthBar [data-rest]:checked').map(function(c){return +c.dataset.rest;});
+  var days=dateRangeBetween(ymd(new Date(y,m,1)),ymd(new Date(y,m+1,0))).filter(function(d){return d>=today;});
+  if(!days.length){alert('이미 지난 달입니다. 달력을 앞으로 넘겨 주세요.');return;}
+  var btn=$('#schedMonth');btn.disabled=true;
+  window.__cloud.takenDates(bid,days[0],days[days.length-1]).then(function(taken){
+    var busy=days.filter(function(d){var k=bid+'|'+d;return taken.indexOf(d)>-1||((S.schedule||{})[k]||[]).length||(S.holidays||[]).indexOf(k)>-1;});
+    var free=days.filter(function(d){return busy.indexOf(d)<0&&rest.indexOf(parseYmd(d).getDay())<0;});
+    if(!free.length){alert('새로 열 날이 없습니다.');return;}
+    var times=rows.map(function(r){return r.time;}).filter(function(x,i,a){return a.indexOf(x)===i;}).sort();
+    if(!confirm(branchNameById(bid)+' · '+y+'년 '+(m+1)+'월\n\n'+free.length+'일을 엽니다 ('+free[0].slice(5)+' ~ '+free[free.length-1].slice(5)+')\n시간: '+times.join(', ')
+      +'\n쉬는 요일: '+(rest.length?rest.map(function(i){return '일월화수목금토'[i];}).join(', '):'없음')
+      +(busy.length?'\n이미 설정했거나 휴무인 '+busy.length+'일은 그대로 둡니다.':'')+'\n\n열면 홈페이지에서 바로 신청할 수 있습니다.'))return;
+    return window.__cloud.openDates(bid,free,rows).then(function(){
+      if(!S.schedule)S.schedule={};
+      free.forEach(function(d){S.schedule[bid+'|'+d]=rows.map(function(r){return Object.assign({},r);});});
+      try{localStorage.setItem('uuhee_admin_settings',JSON.stringify(S));}catch(_){}
+      if(bid===schedBranchId&&free.indexOf(schedDate)>-1)selectSchedDate(schedDate);else renderCal();
+      toast(free.length+'일을 열었습니다');
+    });
+  }).catch(function(e){toast('저장 실패','failed');alert('서버 저장 실패: '+((e&&e.message)||e));}).then(function(){btn.disabled=false;});
+}
 function renderPasteBar(){
   var bar=$('#schedPasteBar');if(!bar)return;
   if(!pasteMode){bar.style.display='none';bar.innerHTML='';return;}
@@ -1997,13 +2040,14 @@ function renderPasteBar(){
 var schedWired=false;
 function buildSchedule(){
   if(schedWired)return;var p=$('#panel-schedule');if(!p)return;schedWired=true;
-  $('#schedBranch').addEventListener('change',function(e){schedBranchId=e.target.value;schedBranch=branchNameById(schedBranchId);schedDate='';renderCal();renderSchedEditor();});
+  $('#schedBranch').addEventListener('change',function(e){schedBranchId=e.target.value;schedBranch=branchNameById(schedBranchId);schedDate='';$$('#schedMonthBar [data-rest]').forEach(function(c){c.checked=false;});renderCal();renderSchedEditor();});  // 쉬는 요일은 지점마다 다르다
   $('#schedPrev').addEventListener('click',function(){schedMonth=new Date(schedMonth.getFullYear(),schedMonth.getMonth()-1,1);renderCal();});
   $('#schedNext').addEventListener('click',function(){schedMonth=new Date(schedMonth.getFullYear(),schedMonth.getMonth()+1,1);renderCal();});
   $('#schedToday').addEventListener('click',function(){var t=new Date();schedMonth=new Date(t.getFullYear(),t.getMonth(),1);if(pasteMode){var dst=ymd(t);var ixt=selDates.indexOf(dst);if(ixt>-1)selDates.splice(ixt,1);else selDates.push(dst);renderCal();renderPasteBar();}else selectSchedDate(ymd(t));});
   p.addEventListener('click',function(e){
     var day=e.target.closest('.d[data-d]');if(day){if(pasteMode){if(didDrag){didDrag=false;return;}var ds0=day.dataset.d;var ix0=selDates.indexOf(ds0);if(ix0>-1)selDates.splice(ix0,1);else selDates.push(ds0);renderCal();renderPasteBar();}else selectSchedDate(day.dataset.d);return;}
     if(e.target.id==='schedCopy'){schedClip=(schedRows||[]).map(function(r){return Object.assign({},r);});pasteMode=true;selDates=[];renderCal();renderPasteBar();return;}
+    if(e.target.id==='schedMonth'){openMonth();return;}
     if(e.target.id==='schedPasteCancel'){pasteMode=false;selDates=[];dragging=false;renderCal();renderPasteBar();return;}
     if(e.target.id==='schedPaste'){if(!schedClip){pasteMode=false;renderPasteBar();return;}var targets=selDates.length?selDates.slice():(schedDate?[schedDate]:[]);if(!targets.length){alert('붙여넣을 날짜를 선택하세요.');return;}if(!S.schedule)S.schedule={};
       var pasteJobs=[];
