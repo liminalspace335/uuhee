@@ -295,6 +295,8 @@ footer{background:var(--bg);color:var(--ink);border-top:1px solid var(--line);pa
 .gchip.active .gchip-img{border-color:var(--brass)}
 .gchip-n{font-size:11px;letter-spacing:.06em;color:var(--ink-soft);max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gchip.active .gchip-n{color:var(--ink)}
+/* 아이폰으로 찍은 HDR 영상은 흰색보다 밝게 나와 그 부분만 튄다 — 화면의 나머지와 같은 밝기로 묶는다 */
+video,img{dynamic-range-limit:standard}
 .concept-figure{height:100%}
 .concept-figure video.cv,.concept-figure img.cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .gitem:has(img){cursor:zoom-in}
