@@ -354,7 +354,7 @@ footer{background:var(--bg);color:var(--ink);border-top:1px solid var(--line);pa
 .rail-amt .v{display:block;margin-top:4px;font-size:22px;font-weight:500}
 .am-main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:30px 34px 26px}
 .am-mhead{display:none}
-.am-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0}
+.am-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0}
 .am-close{width:36px;height:36px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.8);font-size:16px;color:var(--ink-soft);cursor:pointer;line-height:1}
 .am-close:hover{background:#fff;color:var(--ink)}
 .am-close-abs{position:absolute;top:22px;right:22px;z-index:3}
@@ -376,8 +376,8 @@ footer{background:var(--bg);color:var(--ink);border-top:1px solid var(--line);pa
   .am-body{padding:16px 18px 8px}
   .modal.am .step-q{font-size:20px;padding-right:0;margin-top:6px}
   .am-foot{margin-top:0;padding:12px 16px 16px;gap:8px}
-  .am-back{width:54px;height:54px;padding:0;border-radius:18px;font-size:16px;color:var(--ink-soft)}
-  .am-next{flex:1;min-width:0;height:54px;border-radius:18px;justify-content:center}
+  .am-back{flex:none;height:54px;padding:0 18px;border-radius:18px;font-size:14px;color:var(--ink-soft);white-space:nowrap}
+  .am-next{flex:1;min-width:0;height:54px;padding:0 14px;gap:10px;border-radius:18px;font-size:15px;justify-content:center;white-space:nowrap}
 }
 .modal-step{display:none}.modal-step.active{display:block}
 .step-label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-ink);margin-bottom:6px}
@@ -406,11 +406,17 @@ footer{background:var(--bg);color:var(--ink);border-top:1px solid var(--line);pa
 .opt .ti{font-weight:500;font-size:15px}
 .opt .de{font-size:12px;color:var(--ink-soft);margin-top:3px}
 .opt .pr{font-weight:500;font-size:14px;white-space:nowrap;color:var(--gold-ink)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .mfield{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
 .mfield label{font-size:12px;letter-spacing:.01em;text-transform:none;color:var(--ink-soft)}
 .mfield input,.mfield textarea,.mfield select{border:1px solid var(--line);background:#fff;padding:12px 14px;font:inherit;font-size:14px;border-radius:14px}
 .mfield input:focus,.mfield textarea:focus,.mfield select:focus{outline:none;border-color:var(--gold)}
+.mfield,.mfield input,.mfield select,.mfield textarea{min-width:0;max-width:100%}
+/* 아이폰 날짜칸은 좌우 여백만큼 화면 밖으로 넘친다 — 여백을 안쪽 글자로 옮긴다 */
+@supports(-webkit-touch-callout:none){.mfield input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-height:50px;padding-left:0;padding-right:0}
+  .mfield input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;padding:0 14px}}
+/* 16px보다 작으면 아이폰이 입력칸을 누를 때 화면을 확대한다 */
+@media(max-width:880px){.mfield input,.mfield select,.mfield textarea{font-size:16px}}
 .summary{border:0;border-radius:16px;background:rgba(255,255,255,.85);overflow:hidden}
 .summary .sr{display:flex;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px;gap:12px}
 .summary .sr:last-child{border-bottom:0}
@@ -433,12 +439,17 @@ body.zooming header,body.zooming .floaty{display:none}
 .modal-done p{font-size:14px;color:var(--ink-soft)}
 .qrow{display:flex;align-items:center;justify-content:space-between;border:0;border-radius:14px;padding:12px 16px;margin-bottom:8px;background:rgba(255,255,255,.85)}.qrow .qinfo{display:flex;flex-direction:column}.qrow .qsz{font-size:14px;font-weight:500;color:var(--ink)}.qrow .qnote{font-size:11px;color:var(--gold-ink);margin-top:2px}.qrow .qinput{width:84px;text-align:center;border:0;border-bottom:1.5px solid var(--line);border-radius:0;background:transparent;font-size:17px;font-weight:600;color:var(--ink);padding:6px 2px;-moz-appearance:textfield}.qrow .qinput:focus{outline:none;border-bottom-color:var(--gold)}.qrow .qinput.lock{color:var(--ink-soft);cursor:default}.qrow .qinput::-webkit-outer-spin-button,.qrow .qinput::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}#sizeQty .glabel{margin-top:8px}
 .err{color:#a3402f;font-size:12px;margin-top:8px;display:none}
+/* 오류 문구는 스크롤되는 내용 밖, 버튼 바로 위에 둔다 — 안에 두면 화면이 짧을 때 가려져 손님이 못 본다. */
+.err-bar{flex:none}
+.err-bar .err{margin:10px 0 0;padding:11px 14px;border-radius:12px;background:#f8e9e5;font-size:13px;line-height:1.5;word-break:keep-all}
+.modal:not(.am) .err-bar .err{margin:0 28px 14px}
+@media(max-width:640px){.err-bar .err{margin:8px 16px 0}}
 
 section[id],footer[id]{scroll-margin-top:63px}
 
 /* RESPONSIVE */
 @media(max-width:980px){.class-grid,.gallery-grid,.cat-grid{grid-template-columns:repeat(2,1fr)}.steps-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:880px){.concept-grid,.loc-grid,.space-grid{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}
+@media(max-width:880px){.concept-grid,.loc-grid,.space-grid{grid-template-columns:1fr}.grid2{grid-template-columns:minmax(0,1fr)}
   .hero .sub{white-space:normal;max-width:440px;font-size:14px}
   .socials{display:none}
   .nav-links{display:none}.nav-links.open{display:flex;position:absolute;top:62px;left:0;right:0;justify-self:stretch;flex-direction:column;background:var(--paper);padding:20px 28px;gap:18px;border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(58,42,28,.12)}
@@ -1200,10 +1211,10 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
           </div>
           <div class="mfield"><label>인원 · 규모 (선택)</label><input type="text" data-field="gsize" placeholder="예: 20명" /></div>
           <div class="mfield"><label>문의 내용</label><textarea rows="3" data-field="gmsg" placeholder="희망 일정, 예산, 요청 사항 등을 남겨주세요."></textarea></div>
-          <div class="err" data-err="group">문의 유형 · 지점 · 회사/단체명 · 담당자명 · 연락처를 입력해 주세요.</div>
         </div>
         <div id="groupDone" class="modal-done" style="display:none"><div class="check">◎</div><h3>문의가 접수되었습니다</h3><p>확인 후 입력하신 연락처로 안내드리겠습니다.</p></div>
       </div>
+      <div class="err-bar" role="alert"><div class="err" data-err="group">문의 유형 · 지점 · 회사/단체명 · 담당자명 · 연락처를 입력해 주세요.</div></div>
       <div class="modal-foot" id="groupFoot"><span></span><button class="btn" id="groupSubmit">문의 보내기</button></div>
     </div>
   </div>`;
@@ -1232,22 +1243,22 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       <div class="modal-body am-body">
         <div class="modal-step" data-step="2"><div class="step-label">STEP 2 / 6</div><div class="step-q">방문할 지점을 선택해 주세요.</div>
           <div class="opt-list" data-field="branch"><div class="opt" data-val="홍대"><div><div class="ti">유유히 홍대</div><div class="de">마포구 양화로18안길 36</div></div></div><div class="opt" data-val="성수"><div><div class="ti">유유히 성수</div><div class="de">성동구 서울숲9길 5</div></div></div></div>
-          <div class="err" data-err="branch">항목을 선택해 주세요.</div></div>
+          </div>
         <div class="modal-step active" data-step="1"><div class="step-label">STEP 1 / 6</div><div class="step-q">어떤 프로그램을 신청할까요?</div>
           <div class="opt-list" data-field="class"><div class="opt" data-val="담금주 500ml 클래스"><div><div class="ti">담금주 500ml 클래스</div><div class="de">기본 · 소요 약 1시간</div></div></div><div class="opt" data-val="담금주 1L 클래스"><div><div class="ti">담금주 1L 클래스</div><div class="de">프리미엄 · 선물용</div></div></div><div class="opt" data-val="커플·단체 클래스"><div><div class="ti">커플 · 단체 클래스</div><div class="de">2인 이상</div></div></div></div>
-          <div class="err" data-err="class">항목을 선택해 주세요.</div></div>
+          </div>
         <div class="modal-step" data-step="3"><div class="step-label">STEP 3 / 6</div><div class="step-q">방문 정보를 알려주세요.</div>
           <div class="grid2"><div class="mfield"><label>희망 날짜</label><input type="date" data-field="date" /></div><div class="mfield"><label>희망 시간</label><select data-field="time"><option value="">선택</option><option>13:00</option><option>14:00</option><option>15:00</option><option>16:00</option><option>17:00</option><option>18:00</option></select></div></div>
           <div class="mfield"><label>인원</label><input type="number" min="1" value="2" data-field="people" /></div>
           <div id="sizeQty"></div>
-          <div class="err" data-err="visit">날짜와 시간을 입력해 주세요.</div><div class="err" data-err="qty">500ml 수량은 신청 인원 수 이상이어야 합니다.</div><div class="err" data-err="cap">선택한 시간의 잔여 좌석보다 인원이 많습니다. 인원을 줄이거나 다른 시간을 선택해 주세요.</div></div>
+          </div>
         <div class="modal-step" data-step="4"><div class="step-label">STEP 4 / 6</div><div class="step-q">신청자 정보를 입력해 주세요.</div>
           <div class="grid2"><div class="mfield"><label>이름</label><input type="text" data-field="name" /></div><div class="mfield"><label>연락처</label><input type="tel" data-field="phone" inputmode="numeric" placeholder="010-0000-0000" /></div></div>
           <div class="mfield"><label>이메일 (선택)</label><input type="email" data-field="email" /></div>
           <div class="mfield"><label>남길 말 (선택)</label><textarea rows="2" data-field="msg"></textarea></div>
           <p class="foot-sub" style="margin-top:-4px;font-size:12px">예약 안내는 입력하신 연락처와 이메일로 전달되니 정확하게 입력해 주세요.</p>
-          <div class="err" data-err="contact">이름·연락처를 입력해 주세요.</div>
-          <div class="err" data-err="phoneFormat">연락처 형식이 올바르지 않습니다. (예: 010-0000-0000)</div></div>
+          
+          </div>
         <div class="modal-step" data-step="5"><div class="step-label">STEP 5 / 6</div><div class="step-q">입력하신 내용을 확인해 주세요.</div><div class="summary" id="confirmSummary"></div><p class="foot-sub" style="margin-top:12px;color:var(--ink-soft)">잘못된 정보는 접수가 어려울 수 있어요. 확인 후 결제 단계로 진행합니다.</p></div>
         <div class="modal-step" data-step="6"><div class="step-label">STEP 6 / 6</div><div class="step-q">결제 방법을 선택해 주세요.</div>
           <div class="pay-amt">결제 금액 <b id="payAmt">-</b></div>
@@ -1257,10 +1268,11 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
             <div class="opt" data-val="onsite"><div><div class="ti">현장 결제</div><div class="de">예약금 입금 후 잔액은 방문 시 현장 카드 결제</div></div></div>
           </div>
           <div id="payTransfer" class="pay-box" style="display:none"></div>
-          <div class="err" data-err="pay">결제 방법을 선택해 주세요.</div>
+          
 </div>
         <div class="modal-step" data-step="7"><div class="modal-done"><div class="check">◎</div><h3>신청이 접수되었습니다</h3><p id="doneMsg">결제(입금) 확인 후 예약이 확정되면 안내드립니다.</p><p class="done-reopen" id="doneReopen" style="display:none"><a id="payAgain" href="#" target="_blank" rel="noopener">결제 페이지 다시 열기 ↗</a></p></div></div>
       </div>
+      <div class="err-bar" role="alert"><div class="err" data-err="branch">항목을 선택해 주세요.</div><div class="err" data-err="class">항목을 선택해 주세요.</div><div class="err" data-err="visit">날짜와 시간을 입력해 주세요.</div><div class="err" data-err="qty">500ml 수량은 신청 인원 수 이상이어야 합니다.</div><div class="err" data-err="cap">선택한 시간의 잔여 좌석보다 인원이 많습니다. 인원을 줄이거나 다른 시간을 선택해 주세요.</div><div class="err" data-err="contact">이름·연락처를 입력해 주세요.</div><div class="err" data-err="phoneFormat">연락처 형식이 올바르지 않습니다. (예: 010-0000-0000)</div><div class="err" data-err="pay">결제 방법을 선택해 주세요.</div></div>
       <div class="am-foot" id="modalFoot">
         <button class="am-back" type="button" id="btnBack">← 이전</button>
         <button class="am-next" type="button" id="btnNext"><span>다음</span><span aria-hidden="true">→</span></button>
@@ -1565,11 +1577,12 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     var _rs=document.getElementById('railSteps');
     if(_rs)_rs.addEventListener('click',function(e){var r=e.target.closest('.rs[data-go]');if(!r)return;
       var go=+r.getAttribute('data-go');if(go<step){step=go;render();}});
-    modal.addEventListener('click',function(e){var opt=e.target.closest('.opt-list .opt');if(opt){var list=opt.closest('.opt-list');list.querySelectorAll('.opt').forEach(function(o){o.classList.remove('sel');});opt.classList.add('sel');var f=list.dataset.field;if(f){data[f]=opt.dataset.val;if(f==='class')data.classId=opt.dataset.cid||'';if(f==='branch')data.branchId=opt.dataset.bid||'';if(f==='pay')onPaySelected();}}});
+    modal.addEventListener('click',function(e){var opt=e.target.closest('.opt-list .opt');if(opt){hideErr();var list=opt.closest('.opt-list');list.querySelectorAll('.opt').forEach(function(o){o.classList.remove('sel');});opt.classList.add('sel');var f=list.dataset.field;if(f){data[f]=opt.dataset.val;if(f==='class')data.classId=opt.dataset.cid||'';if(f==='branch')data.branchId=opt.dataset.bid||'';if(f==='pay')onPaySelected();}}});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))closeModal();});
     modal.querySelectorAll('[data-field]').forEach(inp=>{if(inp.tagName==='INPUT'||inp.tagName==='SELECT'||inp.tagName==='TEXTAREA')inp.addEventListener('input',function(){
       if(inp.dataset.field==='phone'){var f=formatPhone(inp.value);inp.value=f;data.phone=f;return;}
       data[inp.dataset.field]=inp.value;if(inp.dataset.field==='people')buildSizeQty();if(inp.dataset.field==='date')populateTimes();});});
+    modal.addEventListener('input',hideErr);
     modal.addEventListener('input',function(e){if(e.target&&e.target.dataset&&e.target.dataset.qty!=null)updateEstimate();});
     const RAIL=[['프로그램','class'],['지점','branch'],['방문 정보','visit'],['신청자 정보','name'],['확인',''],['결제','pay']];
     const railSub=function(k){
@@ -1590,7 +1603,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
         return '<div class="rs '+cls+'"'+(cls==='done'?' data-go="'+no+'"':'')+'>'
           +'<span class="rs-dot">'+no+'</span><div class="rs-tx"><span class="rs-t">'+r[0]+'</span>'
           +(sub?'<span class="rs-sub">'+esc(sub)+'</span>':'')+'</div></div>';}).join('');};
-    const showStep=n=>{modal.querySelectorAll('.modal-step').forEach(s=>s.classList.toggle('active',+s.dataset.step===n));
+    const showStep=n=>{hideErr();modal.querySelectorAll('.modal-step').forEach(s=>s.classList.toggle('active',+s.dataset.step===n));modal.querySelector('.am-body').scrollTop=0;
       if(n===1){var _cl=modal.querySelector('.opt-list[data-field="class"]');if(_cl)_cl.querySelectorAll('.opt').forEach(function(o){o.style.display='';});}
       paintRail(n);
       document.getElementById('btnBack').style.visibility=(n>1&&n<7)?'visible':'hidden';
@@ -1599,7 +1612,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       document.getElementById('btnNext').firstElementChild.textContent=(n===4)?'확인하기':'다음';
       var pg=document.getElementById('payGo');if(pg)pg.style.display=(n===6)?'':'none';
       if(n===3){buildSizeQty();populateTimes();}if(n===6)preparePay();};
-    const hideErr=()=>modal.querySelectorAll('.err').forEach(e=>e.style.display='none');
+    function hideErr(){modal.querySelectorAll('.err').forEach(e=>e.style.display='none');}
     const err=k=>{const e=modal.querySelector('[data-err="'+k+'"]');if(e)e.style.display='block';};
     const validate=n=>{hideErr();
       if(n===1&&!data.class)return err('class'),false;
