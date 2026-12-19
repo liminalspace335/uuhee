@@ -197,6 +197,9 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .amodal-h{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);font-size:15px}
 .amodal-x{background:none;border:0;font-size:22px;cursor:pointer;color:var(--ink-soft)}
 .amodal-b{padding:18px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.td-s{padding:16px 20px;border-bottom:1px solid var(--line)}.td-s h4{margin:0 0 2px;font-size:15px}.td-s p{margin:0 0 6px;font-size:13px}
+.td-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0}.td-r+.td-r{border-top:1px solid var(--line)}.td-t{flex:1 1 200px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.td-r select{flex:1 1 100%;min-width:0;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:9px 10px}
 .amodal-f{display:flex;align-items:center;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
 .se-f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--ink-soft)}
 .se-f.se-full{grid-column:1/-1}
@@ -235,6 +238,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
 <body>
 
 <div id="busyOv"><div class="busy-box"><div class="busy-spin"></div><div id="busyText">저장 중...</div><div id="busySub"></div></div></div>
+<div class="amodal-ov" id="todoModal" style="display:none">
+  <div class="amodal" style="max-width:640px" role="dialog" aria-modal="true" aria-labelledby="todoTitle">
+    <div class="amodal-h"><b id="todoTitle">확인할 일</b><button type="button" id="todoX" class="amodal-x" aria-label="닫기">×</button></div>
+    <div id="todoBody"></div>
+    <div class="amodal-f"><span style="flex:1"></span><button type="button" class="btn ghost" id="todoClose">닫기</button></div>
+  </div>
+</div>
 <div class="gate" id="gate" style="display:none">
   <div class="card"><h1>유유히 · Admin</h1><p>유유히 홈페이지 관리 콘솔입니다.</p>
     <input type="email" id="loginEmail" placeholder="이메일" autocomplete="username" style="margin-bottom:12px" />
@@ -314,6 +324,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
             <input type="date" id="subFDate">
             <button class="btn ghost" id="subDateAll" data-ico="📅">전체날짜</button>
             <span style="flex:1"></span>
+            <button class="btn ghost" id="subTodo" data-ico="!">확인할 일</button>
             <button class="btn ghost" id="subRefresh" data-ico="↻">새로고침</button>
             <button class="btn ghost" id="bulkApply" data-ico="⇄">상태변경</button>
             <button class="btn ghost" id="bulkNotify" data-ico="✉">안내</button>
@@ -1095,7 +1106,7 @@ $('#loginBtn').addEventListener('click',async ()=>{
   unlock();
   restoreAdminTab();
   applyMenuVisibility(); // restoreAdminTab이 세션에 저장된 탭을 되살릴 때 권한 밖 탭이면 다시 걸러냄
-  refreshSubmissionsFromCloud();
+  refreshAndTodo();
 });
 $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#loginBtn').click();});
 $('#loginEmail').addEventListener('keydown',e=>{if(e.key==='Enter')$('#pw').focus();});
@@ -1240,7 +1251,7 @@ var SUBTAB='class';
 var STLAB={1:'신청',2:'대기',3:'확정',4:'완료',5:'취소',6:'환불요청',7:'환불완료',8:'오류',9:'초과'};
 var ST_MAX=9;  // 1(신청)은 더 쓰지 않는다 — 예전 데이터에만 남아 있다
 var KN_RECEIPT=1,KN_CONFIRM=2;
-var KNLAB={1:'접수',2:'발송',3:'접수 실패',4:'확정 실패'};  // 상태 컬럼의 '확정'과 헷갈려서 '발송'으로 쓴다
+var KNLAB={1:'접수',2:'발송',3:'접수 실패',4:'확정 실패',5:'직접 안내'};  // 상태 컬럼의 '확정'과 헷갈려서 '발송'으로 쓴다
 function stColor(c){return {1:'#8a8a82',2:'#c98a2e',3:'#3c7d4f',4:'#4a4a44',5:'#c0392b',6:'#d35400',7:'#2e6da4',8:'#e74c3c',9:'#95a5a6'}[+c]||'#8a8a82';}
 function stOpts(cur){var o='';for(var k=1;k<=ST_MAX;k++){o+='<option value="'+k+'"'+(+cur===k?' selected':'')+'>'+k+'. '+STLAB[k]+'</option>';}return o;}
 function stBadge(c){c=c||1;return '<span class="stbadge" style="color:'+stColor(c)+'">'+STLAB[c]+'</span>';}
@@ -1298,7 +1309,7 @@ function renderSubs(){
     head='<th style="width:84px">구분</th><th style="width:84px">이름</th><th style="width:124px">연락처</th><th style="width:240px">내용</th><th style="width:240px">상세</th>';
     rowf=function(r,w){return '<td>'+(w==='apps'?'클래스':'단체·기업')+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(contentText(w,r))+'</td><td class="cdetail">'+esc(detailText(w,r))+'</td>';};
   }
-  var body=list.length?list.map(function(o){var r=o.row;return '<tr><td><input type="checkbox" class="subck" data-w="'+o.w+'" data-i="'+o.i+'"></td>'+rowf(r,o.w)+'<td class="mono">'+fmt(r.ts)+'</td><td>'+stBadge(r.status)+'</td><td><button class="btn-link" data-edit="'+o.w+'" data-i="'+o.i+'">상세</button></td><td'+(r.kakaoNotice>2?' style="color:#b3412e;font-weight:600"':'')+'>'+esc(KNLAB[r.kakaoNotice]||'-')+'</td><td class="cmemo">'+esc(r.memo||'')+'</td></tr>';}).join(''):'<tr><td colspan="20" class="empty">접수된 내역이 없습니다.</td></tr>';
+  var body=list.length?list.map(function(o){var r=o.row;return '<tr><td><input type="checkbox" class="subck" data-w="'+o.w+'" data-i="'+o.i+'"></td>'+rowf(r,o.w)+'<td class="mono">'+fmt(r.ts)+'</td><td>'+stBadge(r.status)+'</td><td><button class="btn-link" data-edit="'+o.w+'" data-i="'+o.i+'">상세</button></td><td'+(r.kakaoNotice===3||r.kakaoNotice===4?' style="color:#b3412e;font-weight:600"':'')+'>'+esc(KNLAB[r.kakaoNotice]||'-')+'</td><td class="cmemo">'+esc(r.memo||'')+'</td></tr>';}).join(''):'<tr><td colspan="20" class="empty">접수된 내역이 없습니다.</td></tr>';
   box.innerHTML='<table class="subs"><thead><tr><th style="width:36px"><input type="checkbox" id="subAll"></th>'+head+'<th style="width:100px">신청일시</th><th style="width:68px">상태</th><th style="width:56px">작업</th><th style="width:60px">카톡</th><th style="width:220px">메모</th></tr></thead><tbody>'+body+'</tbody></table>';
 }
 $$('#subTabs .subtab').forEach(function(t){t.addEventListener('click',function(){$$('#subTabs .subtab').forEach(function(x){x.classList.remove('active');});t.classList.add('active');SUBTAB=t.dataset.st;renderSubs();});});
@@ -1333,7 +1344,7 @@ $('#bkApply')&&$('#bkApply').addEventListener('click',function(){
     .then(refreshSubmissionsFromCloud);
 });
 $('#bulkDel')&&$('#bulkDel').addEventListener('click',function(){var picks=checkedPicks();if(!picks.length){alert('선택된 항목이 없습니다.');return;}if(!confirm(picks.length+'건 삭제할까요?'))return;var aid=[],gid=[];picks.forEach(function(p){var arr=p.w==='apps'?apps:group;var r=arr[p.i];if(r&&r.id)(p.w==='apps'?aid:gid).push(r.id);});if(window.__sb){if(aid.length)window.__sb.from('applications').delete().in('id',aid).select('id').then(function(r){var n=(r.data||[]).length;if(r.error||!n){console.warn(r.error);toast('삭제 실패','failed');alert('서버에 반영되지 않았습니다: '+((r.error&&r.error.message)||'로그인이 만료되었을 수 있습니다'));}else toast(n+'건을 삭제했습니다');});if(gid.length)window.__sb.from('inquiries').delete().in('id',gid).select('id').then(function(r){var n=(r.data||[]).length;if(r.error||!n){console.warn(r.error);toast('삭제 실패','failed');alert('서버에 반영되지 않았습니다: '+((r.error&&r.error.message)||'로그인이 만료되었을 수 있습니다'));}else toast(n+'건을 삭제했습니다');});}apps=apps.filter(function(a){return aid.indexOf(a.id)<0;});group=group.filter(function(g){return gid.indexOf(g.id)<0;});try{localStorage.setItem('uuhee_apps',JSON.stringify(apps));localStorage.setItem('uuhee_group',JSON.stringify(group));}catch(_){}renderSubs();renderOverview();});
-$('#subRefresh')&&$('#subRefresh').addEventListener('click',function(){var b=this;b.disabled=true;b.textContent='불러오는 중';Promise.resolve(refreshSubmissionsFromCloud()).then(function(){b.disabled=false;b.textContent='새로고침';toast('최신 내역을 불러왔습니다');});});
+$('#subRefresh')&&$('#subRefresh').addEventListener('click',function(){var b=this;b.disabled=true;b.textContent='불러오는 중';refreshAndTodo().then(function(){b.disabled=false;b.textContent='새로고침';toast('최신 내역을 불러왔습니다');});});
 $('#subAdd')&&$('#subAdd').addEventListener('click',function(){openSubEditNew(SUBTAB==='group'?'group':'apps');});
 $('#csvApps')&&$('#csvApps').addEventListener('click',function(){download('uuhee_class_apps.csv',toCSV([['지점','클래스','용량','날짜','시간','인원','이름','입금자명','연락처','이메일','남길 말','결제방법','결제금액','예약금','잔액','결제상태','잔액결제','최종결제','상태','메모','접수'],].concat(apps.map(function(a){return [a.branch,a.class,sizeLab(a.size),a.date,a.time,a.people,a.name,a.depositor,a.phone,a.email,a.msg,payMethodLab(a.payMethod),a.estimate,depositOf(a),balanceOf(a),payLab(payStatusOf(a)),payLab(a.balanceMethod),payLab(finalPayOf(a)),STLAB[a.status||1],a.memo,fmt(a.ts)];}))));});
 $('#csvGroup')&&$('#csvGroup').addEventListener('click',function(){download('uuhee_group.csv',toCSV([['유형','용량','지점','회사단체','담당자','연락처','이메일','내용','상태','메모','접수'],].concat(group.map(function(g){return [g.type,g.volume,g.branch,g.company,g.name,g.phone,g.email,g.msg,STLAB[g.status||1],g.memo,fmt(g.ts)];}))));});
@@ -2287,6 +2298,72 @@ function renderAccounts(){
   fetchAccounts().then(function(list){ACCTS=list;renderAcctList();renderAcctAddForm();});
 }
 
+/* ---------- 확인할 일 팝업 ----------
+   어드민을 열거나 새로고침할 때, 사람이 봐야 하는 건이 있으면 띄운다. */
+var DEPS=[],TODO_N=0;
+function refreshAndTodo(){return Promise.resolve(refreshSubmissionsFromCloud()).then(function(){if($('#subEdit').style.display!=='flex')showTodo();});}
+function unpaid(r){return ['transfer_wait','deposit_wait',''].indexOf(payStatusOf(r))>-1&&r.payMethod!=='smartstore'&&[1,2,8,9].indexOf(r.status)>-1;}
+function dueOf(r){var d=depositOf(r);return d==null?(Number(r.estimate)||0):d;}
+// 이름이나 금액이 맞는 신청을 위로 올린다. 둘 다 맞으면 2점.
+function depScore(d,r){var n=function(x){return String(x||'').replace(/\s/g,'');};return (dueOf(r)===Number(d.amount)?1:0)+([n(r.name),n(r.depositor)].indexOf(n(d.name))>-1?1:0);}
+function appLine(r){return (r.name||'-')+(r.depositor&&r.depositor!==r.name?'(입금자 '+r.depositor+')':'')+' · '+(r.date||'-')+' '+(r.time||'')+' · '+dueOf(r).toLocaleString()+'원 · '+STLAB[r.status];}
+function todoItems(){
+  var today=new Date(Date.now()+324e5).toISOString().slice(0,10),pick=function(a,w,f){return a.map(function(r,i){return {w:w,i:i,r:r};}).filter(function(o){return f(o.r);});};
+  return {err:pick(apps,'apps',function(r){return r.status===8;}),
+    kakao:pick(apps,'apps',function(r){return (r.kakaoNotice===3||r.kakaoNotice===4)&&[2,3,8].indexOf(r.status)>-1&&(r.date||'')>=today;}).concat(pick(group,'group',function(r){return (r.kakaoNotice===3||r.kakaoNotice===4)&&r.status<4;})),
+    inq:pick(group,'group',function(r){return r.status===1;})};
+}
+function todoCount(){var t=todoItems();TODO_N=DEPS.length+t.err.length+t.kakao.length+t.inq.length;var b=$('#subTodo');if(b)b.textContent='확인할 일'+(TODO_N?' '+TODO_N:'');return t;}
+function renderTodo(){
+  var t=todoCount(),cands=apps.filter(unpaid);
+  var row=function(o,txt,btn){return '<div class="td-r"><div class="td-t">'+txt+'</div><button type="button" class="btn ghost" data-todoopen="'+o.w+'" data-i="'+o.i+'">상세</button>'+(btn||'')+'</div>';};
+  var sec=function(h,d,a){return a.length?'<section class="td-s"><h4>'+h+' '+a.length+'건</h4><p class="muted">'+d+'</p>'+a.join('')+'</section>':'';};
+  var last=function(m){return esc(String(m||'').trim().split('\n').pop());};
+  $('#todoBody').innerHTML=sec('신청을 찾지 못한 입금','맞는 신청을 골라 연결하면 예약이 확정되고 확정 카톡이 나갑니다. 예약과 관계없는 입금이면 목록에서 지웁니다.',DEPS.map(function(d,k){
+      var L=cands.map(function(r){return {r:r,s:depScore(d,r)};}).sort(function(a,b){return b.s-a.s||b.r.ts-a.r.ts;});
+      return '<div class="td-r"><div class="td-t"><b>'+esc(d.name||'-')+' '+Number(d.amount).toLocaleString()+'원</b><br>'+fmt(Date.parse(d.at))+' · '+esc(d.bank||'')+'</div>'
+        +'<select data-deppick="'+k+'" aria-label="연결할 신청"><option value="">연결할 신청 선택 ▾</option>'+L.map(function(x){return '<option value="'+x.r.id+'">'+(x.s===2?'이름·금액 같음 · ':x.s?(dueOf(x.r)===Number(d.amount)?'금액 같음 · ':'이름 같음 · '):'')+esc(appLine(x.r))+'</option>';}).join('')+'</select>'
+        +'<button type="button" class="btn gold" data-deplink="'+k+'">연결하고 확정</button><button type="button" class="btn ghost" data-depskip="'+k+'">관계없는 입금</button></div>';}))
+    +sec('입금 오류','이름이나 금액이 다르게 들어왔습니다. 손님께 확인하고, 맞으면 상세에서 확정안내를 보냅니다.',t.err.map(function(o){return row(o,'<b>'+esc(appLine(o.r))+'</b><br>'+last(o.r.memo));}))
+    +sec('카톡 발송 실패','손님이 안내를 받지 못했습니다. 직접 연락하신 뒤 안내 완료를 눌러 주세요.',t.kakao.map(function(o){return row(o,'<b>'+esc(o.r.name||o.r.company||'-')+' '+esc(o.r.phone||'')+'</b><br>'+KNLAB[o.r.kakaoNotice],'<button type="button" class="btn ghost" data-tolddone="'+o.w+'" data-i="'+o.i+'">안내 완료</button>');}))
+    +sec('새 단체·기업 문의','연락하신 뒤 상세에서 상태를 바꾸면 목록에서 사라집니다.',t.inq.map(function(o){return row(o,'<b>'+esc((o.r.company||'')+' '+(o.r.name||''))+'</b><br>'+esc((o.r.type||'')+' · '+(o.r.branch||'')+' · '+(o.r.phone||'')));}))
+    ||'<p class="td-s muted">확인할 일이 없습니다.</p>';
+}
+function showTodo(force){
+  if(!can('list','view'))return Promise.resolve();
+  return Promise.resolve(window.__sb.from('deposit_checks').select('*').is('handled_at',null).order('at')).then(function(q){DEPS=q.error?[]:(q.data||[]);if(q.error)console.warn('deposit_checks',q.error);
+    renderTodo();if(TODO_N||force)$('#todoModal').style.display='flex';});
+}
+function closeTodo(){$('#todoModal').style.display='none';}
+function must(q){if(q.error)throw q.error;if(!q.data||!q.data.length)throw new Error('서버에 반영되지 않았습니다. 이미 다른 곳에서 처리되었을 수 있습니다.');return q.data[0];}
+function depHandled(d,appId){return window.__sb.from('deposit_checks').update({handled_at:new Date().toISOString(),application_id:appId||null}).eq('uid',d.uid).eq('no',d.no).is('handled_at',null).select('uid').then(must);}
+function linkDeposit(d,r){
+  var onsite=r.payMethod==='onsite',need=dueOf(r),amt=Number(d.amount);
+  if(!confirm(d.name+' '+amt.toLocaleString()+'원을 이 신청에 연결하고 확정할까요?\n\n'+appLine(r)
+    +(amt!==need?'\n\n입금액이 '+Math.abs(amt-need).toLocaleString()+'원 '+(amt>need?'많습니다.':'적습니다.'):'')
+    +(r.status===9?'\n\n기한이 지나 자리를 돌려준 건입니다. 예약달력에서 남은 자리를 먼저 확인해 주세요.':'')
+    +'\n\n손님께 확정 카톡이 나갑니다.'))return Promise.resolve();
+  // 입금을 먼저 잡는다. 두 사람이 동시에 눌러도 한 번만 처리된다.
+  return depHandled(d,r.id).then(function(){return window.__sb.from('applications').select('memo').eq('id',r.id).single();}).then(function(q){if(q.error)throw q.error;
+    var note=(onsite?'예약금':'입금')+'확인 '+fmt(Date.parse(d.at))+' '+(d.bank||'')+' '+(d.name||'')+' '+amt.toLocaleString()+'원 (직원 연결)';
+    return window.__sb.from('applications').update({status:3,pay_status:onsite?'deposit_done':'transfer_done',memo:((q.data.memo||'')+'\n'+note).trim()}).eq('id',r.id).in('status',[1,2,8,9]).select('id').then(must);
+  }).catch(function(e){return window.__sb.from('deposit_checks').update({handled_at:null,application_id:null}).eq('uid',d.uid).eq('no',d.no).eq('application_id',r.id).then(function(){throw e;});
+  }).then(function(){return callSendKakao({kind:'app-confirm',id:r.id}).then(function(){toast('연결하고 확정 카톡을 보냈습니다');},function(e){alert('예약은 확정했지만 카톡 발송에 실패했습니다: '+((e&&e.message)||e));});});
+}
+$('#todoModal').addEventListener('click',function(e){
+  var t=e.target,b;if(t.id==='todoModal'||t.id==='todoX'||t.id==='todoClose')return closeTodo();
+  if(b=t.closest('[data-todoopen]')){closeTodo();var n=document.querySelector('#nav a[data-p="list"]');if(n)n.click();openSubEdit(b.dataset.todoopen,+b.dataset.i);return;}
+  b=t.closest('[data-deplink],[data-depskip],[data-tolddone]');if(!b)return;
+  if(!can('list','update')){alert('이 작업을 수행할 권한이 없습니다.');return;}
+  var d,r,run;
+  if(b.dataset.deplink){d=DEPS[+b.dataset.deplink];var v=$('[data-deppick="'+b.dataset.deplink+'"]').value;r=apps.find(function(x){return String(x.id)===v;});if(!r){alert('연결할 신청을 먼저 선택해 주세요.');return;}run=function(){return linkDeposit(d,r);};}
+  else if(b.dataset.depskip){d=DEPS[+b.dataset.depskip];if(!confirm(d.name+' '+Number(d.amount).toLocaleString()+'원을 예약과 관계없는 입금으로 처리할까요?\n목록에서 사라집니다.'))return;run=function(){return depHandled(d);};}
+  else{r=(b.dataset.tolddone==='apps'?apps:group)[+b.dataset.i];run=function(){return window.__sb.from(b.dataset.tolddone==='apps'?'applications':'inquiries').update({kakao_notice:5}).eq('id',r.id).select('id').then(must);};}
+  b.disabled=true;Promise.resolve().then(run).catch(function(e){alert('처리하지 못했습니다: '+((e&&e.message)||e));}).then(refreshSubmissionsFromCloud).then(function(){return showTodo(true);});
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeTodo();});
+$('#subTodo').addEventListener('click',function(){showTodo(true);});
+
 /* 모든 정의 이후 — 기존 로그인 세션이 있으면 게이트 없이 자동 진입, 없으면 로그인 게이트 표시 */
 var str=function(v){return v==null?'':String(v);};
 function rowApp(a,qty){var s=str;return {id:a.id,status:(a.status||1),memo:s(a.memo),branch:s(a.branch),class:s(a.cls),size:s(a.size),date:s(a.sdate),time:s(a.stime),people:(a.people==null?'':String(a.people)),name:s(a.name),depositor:s(a.depositor),phone:fmtPhone(s(a.phone)),email:s(a.email),msg:s(a.msg),estimate:a.estimate,payMethod:s(a.pay_method),deposit:a.deposit,payStatus:s(a.pay_status),balanceMethod:s(a.balance_method),classId:a.class_id,branchId:a.branch_id,kakaoNotice:(a.kakao_notice==null?null:+a.kakao_notice),qty:qty||null,ts:a.created_at?Date.parse(a.created_at):Date.now()};}
@@ -2303,14 +2380,14 @@ function refreshSubmissionsFromCloud(){
     // 상세 창은 목록의 '몇 번째'로 건을 가리킨다 — 목록이 바뀌면 다른 사람 건을 가리킬 수 있어 id로 다시 찾는다.
     if(openId!=null){var ix=(EW==='apps'?apps:group).findIndex(function(x){return x.id===openId;});if(ix<0)closeSubEdit();else EI=ix;}
     try{localStorage.setItem('uuhee_apps',JSON.stringify(apps));localStorage.setItem('uuhee_group',JSON.stringify(group));}catch(e){}
-    renderLists();renderOverview();
+    renderLists();renderOverview();todoCount();
   }).catch(function(e){console.warn('subs refresh',e);});
 }
 (function(){
   if(!window.__sb){$('#gate').style.display='flex';return;}
   window.__sb.auth.getSession().then(function(r){
     var session=r&&r.data&&r.data.session;
-    if(session){loadPerms(session.user&&session.user.email).then(function(){unlock();restoreAdminTab();applyMenuVisibility();refreshSubmissionsFromCloud();});}
+    if(session){loadPerms(session.user&&session.user.email).then(function(){unlock();restoreAdminTab();applyMenuVisibility();refreshAndTodo();});}
     else{$('#gate').style.display='flex';}
   });
 })();

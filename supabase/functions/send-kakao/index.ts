@@ -12,11 +12,10 @@
 //                        인증 없이 호출한다(공개 흐름). app-receipt와 마찬가지로 이미 카톡알림이
 //                        기록된 건은 중복 발송하지 않는다.
 //  - 'inquiry-confirm' : 문의 확정 안내 — 관리자만 호출 가능(로그인 세션 필요).
-//  - 'staff-alert'     : 매장 전화로 문자 — 입금 자동매칭(서비스 키)만 호출 가능.
 //
-// kakao_notice: 1 접수 발송, 2 확정 발송, 3 접수 실패, 4 확정 실패
+// kakao_notice: 1 접수 발송, 2 확정 발송, 3 접수 실패, 4 확정 실패, 5 실패 후 직원이 직접 안내
 // 신청 접수·확정은 이메일을 적은 고객에게 메일도 보낸다(email_notice: 1 접수, 2 확정).
-// 새 단체 문의, 입금 오류, 자동 카톡 실패는 매장 전화로 문자를 보낸다.
+// 발송 실패·입금 오류·새 문의는 어드민을 열 때 "확인할 일" 팝업으로 보여준다(admin.html showTodo).
 //
 // 배포: supabase functions deploy send-kakao --project-ref <project-ref>
 // 사전 준비(비밀값 등록, 터미널에서 직접 실행):
@@ -179,19 +178,6 @@ async function deliver(
   }
 }
 
-// 매장 전화로 문자. 알림이 실패해도 원래 하던 일은 막지 않는다.
-async function alertStaff(db: Db, branchId: unknown, text: string) {
-  try {
-    let q = db.from("branches").select("phone");
-    if (branchId != null) q = q.eq("id", branchId);
-    const { data } = await q;
-    const phones = new Set((data || []).map((b: Row) => String(b.phone || "").replace(/\D/g, "")).filter(Boolean));
-    await Promise.all([...phones].map((to) => sendMessage({ to, text })));
-  } catch (e) {
-    console.error("직원 알림 실패", e);
-  }
-}
-
 const esc = (v: unknown) =>
   String(v ?? "").replace(/[<>&"]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[ch]!));
 const REFUND = [
@@ -270,15 +256,6 @@ Deno.serve(async (req) => {
       return json({ error: "이 작업을 수행할 권한이 없습니다." }, 403);
     }
 
-    if (kind === "staff-alert") {
-      if (role !== "service") return json({ error: "이 작업을 수행할 권한이 없습니다." }, 403);
-      const { data: a } = await admin.from("applications").select("*").eq("id", id).maybeSingle();
-      if (!a) return json({ error: "신청 건을 찾을 수 없습니다." }, 404);
-      await alertStaff(admin, a.branch_id,
-        `[유유히] 입금 확인 필요\n${a.name}님 ${a.sdate} ${a.stime}\n${String(body?.text || "")}\n어드민 신청관리에서 확인해 주세요.`);
-      return json({ ok: true });
-    }
-
     if (kind === "app-receipt" || kind === "app-confirm") {
       const { data: a, error: aerr } = await admin
         .from("applications")
@@ -288,13 +265,7 @@ Deno.serve(async (req) => {
       if (aerr || !a) return json({ error: "신청 건을 찾을 수 없습니다." }, 404);
       const to = String(a.phone || "").replace(/[^0-9]/g, "");
       if (!to) return json({ error: "수신자 연락처가 없습니다." }, 400);
-      // 자동으로 나가던 카톡이 실패하면 매장이 손님께 직접 연락할 수 있게 알린다.
-      const failed = async (what: string, e: unknown) => {
-        if (role !== "staff") {
-          await alertStaff(admin, a.branch_id, `[유유히] ${what} 카톡 발송 실패\n${a.name}님 ${fmtPhone(a.phone)}\n손님께 직접 안내해 주세요.`);
-        }
-        return json({ error: String((e as Error)?.message || e) }, 500);
-      };
+      const failed = (e: unknown) => json({ error: String((e as Error)?.message || e) }, 500);
       const booking: [string, string][] = [
         ["이름", a.name || "-"], ["지점", a.branch || "-"], ["일시", `${a.sdate || "-"} ${a.stime || ""}`],
         ["클래스", a.cls || "-"], ["인원", `${a.people ?? "-"}명`],
@@ -372,7 +343,7 @@ Deno.serve(async (req) => {
               ],
           )),
         ]);
-        if (k.status === "rejected") return await failed("접수 안내", k.reason);
+        if (k.status === "rejected") return failed(k.reason);
         return json({ ok: true, mail: m.status === "fulfilled" ? m.value : "failed" });
       }
 
@@ -390,7 +361,7 @@ Deno.serve(async (req) => {
           ],
         ), !body?.once),
       ]);
-      if (k.status === "rejected") return await failed("예약 확정", k.reason);
+      if (k.status === "rejected") return failed(k.reason);
       return json({ ok: true, mail: m.status === "fulfilled" ? m.value : "failed" });
     }
 
@@ -403,9 +374,6 @@ Deno.serve(async (req) => {
       if (kind === "inquiry-receipt") {
         if (g.kakao_notice === 1 || g.kakao_notice === 2) return json({ ok: true, alreadySent: true });
         if (g.kakao_notice && !role) return json({ error: "이미 처리된 건입니다." }, 409);
-        if (role !== "staff") {
-          await alertStaff(admin, g.branch_id, `[유유히] 새 단체·기업 문의\n${g.company || "-"} ${g.name || ""}님 ${fmtPhone(g.phone)}\n어드민 신청관리에서 확인해 주세요.`);
-        }
         const variables = {
           "#{회사단체명}": g.company || "-",
           "#{담당자명}": g.name || "-",
