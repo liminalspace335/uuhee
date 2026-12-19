@@ -423,13 +423,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
           <div id="paymentTogglesForm"></div>
         </div>
         <div class="box">
-          <div class="row-tools"><h3 style="flex:1">지점별 결제 링크</h3><span class="saved" id="paymentLinksSaved">저장됨 ✓</span><button class="btn gold" id="savePaymentLinks">저장</button></div>
-          <div class="desc">계좌이체·현장결제(예약금)는 동일한 링크를 사용합니다. 스마트스토어는 네이버 스마트스토어 상품 링크를 등록해 주세요.</div>
+          <div class="row-tools"><h3 style="flex:1">스마트스토어 링크</h3><span class="saved" id="paymentLinksSaved">저장됨 ✓</span><button class="btn gold" id="savePaymentLinks">저장</button></div>
+          <div class="desc">스마트스토어 카드 결제를 켠 지점에서 열리는 네이버 스마트스토어 상품 링크입니다.</div>
           <div id="paymentLinksForm"></div>
         </div>
         <div class="box">
-          <h3>예약금 설정</h3>
-          <div class="desc">현장 카드결제 선택 시 안내되는 예약금 금액입니다.</div>
+          <h3>입금 계좌와 예약금</h3>
+          <div class="desc">계좌이체와 현장결제 예약금을 받을 계좌입니다. 신청이 접수된 고객의 화면과 이메일에 표시됩니다. 계좌번호를 비워 두면 화면에는 계좌가 나오지 않고 카톡 안내만 나갑니다.<br>입금 자동확인은 농협 입금 알림 메일이 오는 계좌만 볼 수 있습니다. 카톡 접수 안내에 적힌 계좌와 같은지 확인해 주세요.</div>
           <div id="payForm"></div>
         </div>
       </div>
@@ -555,7 +555,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       var S={};
       if(site)S.site={brand:s(site.brand),est:s(site.est),copyYear:s(site.copy_year),heroImg:s(site.hero_img),conceptImg:s(site.concept_img),notifyReceiptOn:(site.notify_receipt_on!==false),notifyConfirmOn:(site.notify_confirm_on!==false),notifyInquiryOn:(site.notify_inquiry_on!==false),payTransferOn:(site.pay_transfer_on!==false),paySmartstoreOn:(site.pay_smartstore_on!==false),payOnsiteOn:(site.pay_onsite_on!==false)};
       S.conceptMedia=cm.map(function(m){return {id:m.id,url:s(m.url)};});
-      if(site)S.pay={depositAmount:(site.deposit_amount==null?'':String(site.deposit_amount))};
+      if(site)S.pay={bank:s(site.pay_bank),account:s(site.pay_account),holder:s(site.pay_holder),depositAmount:(site.deposit_amount==null?'':String(site.deposit_amount))};
       if(legal)S.legal={company:s(legal.company),ceo:s(legal.ceo),bizno:s(legal.bizno),mailorder:s(legal.mailorder),privacy:s(legal.privacy),addr:s(legal.addr),tel:s(legal.tel),email:s(legal.email),kakao:s(legal.kakao),hosting:s(legal.hosting),termsUrl:s(legal.terms_url),privacyUrl:s(legal.privacy_url),refundUrl:s(legal.refund_url)};
       S.branches=br.map(function(b){return {id:b.id,name:s(b.name),nameEn:s(b.name_en),phone:s(b.phone),addr:s(b.addr),addrEn:s(b.addr_en),map:s(b.map),hours:s(b.hours),ig:s(b.ig),fb:s(b.fb),lt:s(b.lt),spaceDesc:s(b.space_desc),spaceDescEn:s(b.space_desc_en),transferLink:s(b.transfer_link),smartstoreLink:s(b.smartstore_link),payTransferOn:(b.pay_transfer_on!==false),paySmartstoreOn:(b.pay_smartstore_on!==false),payOnsiteOn:(b.pay_onsite_on!==false)};});
       // 마이그레이션 전(= branch_id 컬럼이 아직 없는 서버)에서도 동작하도록, id가 없으면 이름으로 찾는다.
@@ -637,7 +637,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     var cnById=function(id){if(id==null||id==='')return '';var c=(S.classes||[]).filter(function(x){return String(x.id)===String(id);})[0];return c?c.name:'';}; // 표시/참고용 이름 캐시(매칭에는 안 씀)
     var st=S.site||{},lg=S.legal||{},pay=S.pay||{};
     return {
-      site:{one:{brand:s(st.brand),est:s(st.est),copy_year:s(st.copyYear),hero_img:noD(st.heroImg),concept_img:noD(st.conceptImg),deposit_amount:N(pay.depositAmount),notify_receipt_on:(st.notifyReceiptOn!==false),notify_confirm_on:(st.notifyConfirmOn!==false),notify_inquiry_on:(st.notifyInquiryOn!==false),pay_transfer_on:(st.payTransferOn!==false),pay_smartstore_on:(st.paySmartstoreOn!==false),pay_onsite_on:(st.payOnsiteOn!==false)}},
+      site:{one:{brand:s(st.brand),est:s(st.est),copy_year:s(st.copyYear),hero_img:noD(st.heroImg),concept_img:noD(st.conceptImg),deposit_amount:N(pay.depositAmount),pay_bank:s(pay.bank).trim(),pay_account:s(pay.account).trim(),pay_holder:s(pay.holder).trim(),notify_receipt_on:(st.notifyReceiptOn!==false),notify_confirm_on:(st.notifyConfirmOn!==false),notify_inquiry_on:(st.notifyInquiryOn!==false),pay_transfer_on:(st.payTransferOn!==false),pay_smartstore_on:(st.paySmartstoreOn!==false),pay_onsite_on:(st.payOnsiteOn!==false)}},
       legal:{one:{company:s(lg.company),ceo:s(lg.ceo),bizno:s(lg.bizno),mailorder:s(lg.mailorder),privacy:s(lg.privacy),addr:s(lg.addr),tel:s(lg.tel),email:s(lg.email),kakao:s(lg.kakao),hosting:s(lg.hosting),terms_url:s(lg.termsUrl),privacy_url:s(lg.privacyUrl),refund_url:s(lg.refundUrl)}},
       branches:{list:S.branches||[],row:function(b,i){return {ord:i,name:s(b.name),name_en:s(b.nameEn),phone:s(b.phone),addr:s(b.addr),addr_en:s(b.addrEn),map:s(b.map),hours:s(b.hours),ig:s(b.ig),fb:s(b.fb),lt:s(b.lt),space_desc:s(b.spaceDesc),space_desc_en:s(b.spaceDescEn),transfer_link:s(b.transferLink),smartstore_link:s(b.smartstoreLink),pay_transfer_on:(b.payTransferOn!==false),pay_smartstore_on:(b.paySmartstoreOn!==false),pay_onsite_on:(b.payOnsiteOn!==false)};}},
       classes:{list:S.classes||[],row:function(x,i){return {ord:(x.order!=null?x.order:i),tag:s(x.tag),name:s(x.name),name_en:s(x.nameEn),descr:s(x.desc),desc_en:s(x.descEn),active:!!x.active,inquiry_only:!!x.inquiryOnly};}},
@@ -1240,7 +1240,7 @@ var SUBTAB='class';
 var STLAB={1:'신청',2:'대기',3:'확정',4:'완료',5:'취소',6:'환불요청',7:'환불완료',8:'오류',9:'초과'};
 var ST_MAX=9;  // 1(신청)은 더 쓰지 않는다 — 예전 데이터에만 남아 있다
 var KN_RECEIPT=1,KN_CONFIRM=2;
-var KNLAB={1:'접수',2:'발송'};  // 상태 컬럼의 '확정'과 헷갈려서 '발송'으로 쓴다
+var KNLAB={1:'접수',2:'발송',3:'접수 실패',4:'확정 실패'};  // 상태 컬럼의 '확정'과 헷갈려서 '발송'으로 쓴다
 function stColor(c){return {1:'#8a8a82',2:'#c98a2e',3:'#3c7d4f',4:'#4a4a44',5:'#c0392b',6:'#d35400',7:'#2e6da4',8:'#e74c3c',9:'#95a5a6'}[+c]||'#8a8a82';}
 function stOpts(cur){var o='';for(var k=1;k<=ST_MAX;k++){o+='<option value="'+k+'"'+(+cur===k?' selected':'')+'>'+k+'. '+STLAB[k]+'</option>';}return o;}
 function stBadge(c){c=c||1;return '<span class="stbadge" style="color:'+stColor(c)+'">'+STLAB[c]+'</span>';}
@@ -1298,7 +1298,7 @@ function renderSubs(){
     head='<th style="width:84px">구분</th><th style="width:84px">이름</th><th style="width:124px">연락처</th><th style="width:240px">내용</th><th style="width:240px">상세</th>';
     rowf=function(r,w){return '<td>'+(w==='apps'?'클래스':'단체·기업')+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(contentText(w,r))+'</td><td class="cdetail">'+esc(detailText(w,r))+'</td>';};
   }
-  var body=list.length?list.map(function(o){var r=o.row;return '<tr><td><input type="checkbox" class="subck" data-w="'+o.w+'" data-i="'+o.i+'"></td>'+rowf(r,o.w)+'<td class="mono">'+fmt(r.ts)+'</td><td>'+stBadge(r.status)+'</td><td><button class="btn-link" data-edit="'+o.w+'" data-i="'+o.i+'">상세</button></td><td>'+esc(KNLAB[r.kakaoNotice]||'-')+'</td><td class="cmemo">'+esc(r.memo||'')+'</td></tr>';}).join(''):'<tr><td colspan="20" class="empty">접수된 내역이 없습니다.</td></tr>';
+  var body=list.length?list.map(function(o){var r=o.row;return '<tr><td><input type="checkbox" class="subck" data-w="'+o.w+'" data-i="'+o.i+'"></td>'+rowf(r,o.w)+'<td class="mono">'+fmt(r.ts)+'</td><td>'+stBadge(r.status)+'</td><td><button class="btn-link" data-edit="'+o.w+'" data-i="'+o.i+'">상세</button></td><td'+(r.kakaoNotice>2?' style="color:#b3412e;font-weight:600"':'')+'>'+esc(KNLAB[r.kakaoNotice]||'-')+'</td><td class="cmemo">'+esc(r.memo||'')+'</td></tr>';}).join(''):'<tr><td colspan="20" class="empty">접수된 내역이 없습니다.</td></tr>';
   box.innerHTML='<table class="subs"><thead><tr><th style="width:36px"><input type="checkbox" id="subAll"></th>'+head+'<th style="width:100px">신청일시</th><th style="width:68px">상태</th><th style="width:56px">작업</th><th style="width:60px">카톡</th><th style="width:220px">메모</th></tr></thead><tbody>'+body+'</tbody></table>';
 }
 $$('#subTabs .subtab').forEach(function(t){t.addEventListener('click',function(){$$('#subTabs .subtab').forEach(function(x){x.classList.remove('active');});t.classList.add('active');SUBTAB=t.dataset.st;renderSubs();});});
@@ -1545,7 +1545,7 @@ function renderPaymentLinks(){
   var box=$('#paymentLinksForm');if(!box)return;
   var branches=S.branches||[];
   box.innerHTML=branches.length?branches.map(function(b,i){
-    return '<div class="fgrid" style="margin-bottom:14px"><div class="field"><label>'+esc(b.name||('지점 '+(i+1)))+' — 계좌이체·예약금 링크</label><input data-plink="transferLink" data-pi="'+i+'" value="'+esc(b.transferLink||'')+'"></div><div class="field"><label>'+esc(b.name||('지점 '+(i+1)))+' — 스마트스토어 링크</label><input data-plink="smartstoreLink" data-pi="'+i+'" value="'+esc(b.smartstoreLink||'')+'"></div></div>';
+    return '<div class="fgrid" style="margin-bottom:14px"><div class="field"><label>'+esc(b.name||('지점 '+(i+1)))+' — 스마트스토어 링크</label><input data-plink="smartstoreLink" data-pi="'+i+'" value="'+esc(b.smartstoreLink||'')+'"></div></div>';
   }).join(''):'<div class="muted">등록된 지점이 없습니다. 지점설정 탭에서 먼저 지점을 추가해 주세요.</div>';
 }
 document.addEventListener('input',function(e){
@@ -1580,7 +1580,7 @@ $('#msgPrimary')&&$('#msgPrimary').addEventListener('click',function(){
       try{localStorage.setItem('uuhee_group',JSON.stringify(group));}catch(_){}
       renderSubs();renderOverview();
       $('#msgResult').textContent=(res&&res.alreadySent)?'이미 발송된 건입니다.':'발송 성공 ✓';
-    }).catch(function(e){btn.disabled=false;$('#msgResult').textContent='발송 실패: '+((e&&e.message)||e);});
+    }).catch(function(e){btn.disabled=false;gr.kakaoNotice=isGroupConfirm?4:3;renderSubs();$('#msgResult').textContent='발송 실패: '+((e&&e.message)||e);});
     return;
   }
   if(EW!=='apps'||EI===-1)return;
@@ -1597,7 +1597,7 @@ $('#msgPrimary')&&$('#msgPrimary').addEventListener('click',function(){
     try{localStorage.setItem('uuhee_apps',JSON.stringify(apps));}catch(_){}
     renderSubs();renderOverview();
     $('#msgResult').textContent=(res&&res.alreadySent)?'이미 발송된 건입니다.':'발송 성공 ✓';
-  }).catch(function(e){btn.disabled=false;$('#msgResult').textContent='발송 실패: '+((e&&e.message)||e);});
+  }).catch(function(e){btn.disabled=false;r.kakaoNotice=isConfirm?4:3;renderSubs();$('#msgResult').textContent='발송 실패: '+((e&&e.message)||e);});
 });
 /* ---------- 선택 신청 건 일괄 안내 ---------- */
 var BULK_NOTIFY_PICKS=[];
@@ -1643,7 +1643,7 @@ function bulkSendNotify(){
       r.kakaoNotice=type==='confirm'?KN_CONFIRM:KN_RECEIPT;
       if(type==='confirm')r.status=3;
       return true;
-    }).catch(function(e){fails.push((r.name||r.company||'-')+': '+((e&&e.message)||e));return false;});
+    }).catch(function(e){r.kakaoNotice=type==='confirm'?4:3;fails.push((r.name||r.company||'-')+': '+((e&&e.message)||e));return false;});
   })).then(function(results){
     var okCount=results.filter(Boolean).length;
     var failCount=results.length-okCount;
@@ -1879,7 +1879,7 @@ function renderConceptMedia(){
 }
 function renderPayForm(){
   var box=document.getElementById('payForm');if(!box)return;if(!S.pay)S.pay={};var p=S.pay;
-  var fields=[['depositAmount','예약금 금액(원) — 현장 카드결제 시 안내']];
+  var fields=[['bank','은행'],['account','계좌번호'],['holder','예금주'],['depositAmount','현장결제 예약금(원)']];
   box.innerHTML='<div class="lg-grid">'+fields.map(function(f){return '<label class="lg-f"><span>'+esc(f[1])+'</span><input data-pay="'+f[0]+'" value="'+esc(p[f[0]]||'')+'"></label>';}).join('')+'</div><div class="row-tools" style="margin-top:16px"><span class="saved">저장됨 ✓</span><button class="btn gold" id="paySave">저장</button></div>';
   if(!box._wired){box._wired=1;box.addEventListener('input',function(e){var t=e.target;if(t.dataset.pay){if(!S.pay)S.pay={};S.pay[t.dataset.pay]=t.value;}});box.addEventListener('click',function(e){if(e.target.id==='paySave'){try{flash(box.querySelector('.saved'),save('site'));}catch(err){alert('저장 실패');}}});}
 }

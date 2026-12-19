@@ -427,7 +427,15 @@ html[lang="en"] .opt-list.collapsed .opt.sel::after{content:"Change"}
   .mfield input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;padding:0 14px}}
 /* 16px보다 작으면 아이폰이 입력칸을 누를 때 화면을 확대한다 */
 @media(max-width:880px){.mfield input,.mfield select,.mfield textarea{font-size:16px}}
-.same-ck{display:inline-flex;align-items:center;gap:8px;padding:10px 0;font-size:14px;cursor:pointer}.same-ck input{width:18px;height:18px;margin:0;accent-color:var(--gold)}
+.same-ck{display:inline-flex;align-items:center;gap:8px;padding:10px 0;font-size:14px;cursor:pointer}.same-ck input{width:18px;height:18px;margin:0;accent-color:var(--gold);flex:none}
+.agree-ck{display:flex}.agree-ck span,.doc-link{text-decoration:underline;text-underline-offset:3px}
+.doc-body{font-size:14px;line-height:1.7;color:var(--ink-soft);overscroll-behavior:contain}
+.doc-body h4{margin:20px 0 4px;font-size:15px;font-weight:600;color:var(--ink)}.doc-body h4:first-child{margin-top:0}
+.doc-body p{margin:0 0 8px}.doc-body ul{margin:0 0 8px;padding-left:18px}
+.doc-body table{width:100%;border-collapse:collapse;margin:8px 0}.doc-body th,.doc-body td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.doc-body th{font-weight:600;color:var(--ink)}
+#docModal .modal-foot:has(#docAgree[style*="none"]){display:none}
+#doneBox{margin:18px auto 0;max-width:420px;text-align:left}
+.cp{margin-left:8px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:12px;color:var(--ink);cursor:pointer}
 .mfield input:disabled{background:rgba(255,255,255,.5);color:var(--ink-soft);-webkit-text-fill-color:var(--ink-soft);opacity:1}
 .summary{border:0;border-radius:16px;background:rgba(255,255,255,.85);overflow:hidden}
 .summary .sr{display:flex;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px;gap:12px}
@@ -805,7 +813,9 @@ select:not(.mfield select):not(.inq-card select){appearance:none;-webkit-appeara
             <div class="mfield"><label>이메일 (선택)</label><input type="email" data-field="iemail" /></div>
           </div>
           <div class="mfield"><label>문의 내용</label><textarea rows="3" data-field="imsg" placeholder="희망 일정, 인원, 예산, 요청 사항 등을 남겨주세요."></textarea></div>
+          <label class="same-ck agree-ck"><input type="checkbox" data-agree="consent-inq" /><span>(필수) 개인정보 수집·이용에 동의합니다</span></label>
           <div class="err" data-err="inq">문의 유형 · 지점 · 회사/단체명 · 담당자명 · 연락처를 입력해 주세요.</div>
+          <div class="err" data-err="agree">개인정보 수집·이용에 동의해 주세요.</div>
           <div style="margin-top:6px"><button class="btn" id="inqSubmit" type="button" style="width:100%">문의 보내기</button></div>
         </div>
         <div id="inqDone" class="inq-done">
@@ -999,7 +1009,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       var S={};
       if(site)S.site={brand:s(site.brand),est:s(site.est),copyYear:s(site.copy_year),heroImg:s(site.hero_img),conceptImg:s(site.concept_img)};
       S.conceptMedia=cm.map(function(m){return s(m.url);});
-      if(site)S.pay={depositAmount:(site.deposit_amount==null?'':String(site.deposit_amount)),transferOn:(site.pay_transfer_on!==false),smartstoreOn:(site.pay_smartstore_on!==false),onsiteOn:(site.pay_onsite_on!==false)};
+      if(site)S.pay={bank:s(site.pay_bank),account:s(site.pay_account),holder:s(site.pay_holder),depositAmount:(site.deposit_amount==null?'':String(site.deposit_amount)),transferOn:(site.pay_transfer_on!==false),smartstoreOn:(site.pay_smartstore_on!==false),onsiteOn:(site.pay_onsite_on!==false)};
       if(legal)S.legal={company:s(legal.company),ceo:s(legal.ceo),bizno:s(legal.bizno),mailorder:s(legal.mailorder),privacy:s(legal.privacy),addr:s(legal.addr),tel:s(legal.tel),email:s(legal.email),kakao:s(legal.kakao),hosting:s(legal.hosting),termsUrl:s(legal.terms_url),privacyUrl:s(legal.privacy_url),refundUrl:s(legal.refund_url)};
       S.branches=br.map(function(b){return {id:b.id,name:s(b.name),nameEn:s(b.name_en),phone:s(b.phone),addr:s(b.addr),addrEn:s(b.addr_en),map:s(b.map),hours:s(b.hours),ig:s(b.ig),fb:s(b.fb),lt:s(b.lt),spaceDesc:s(b.space_desc),spaceDescEn:s(b.space_desc_en),transferLink:s(b.transfer_link),smartstoreLink:s(b.smartstore_link),payTransferOn:(b.pay_transfer_on!==false),paySmartstoreOn:(b.pay_smartstore_on!==false),payOnsiteOn:(b.pay_onsite_on!==false)};});
       // 마이그레이션 전(= branch_id 컬럼이 아직 없는 서버)에서도 동작하도록, id가 없으면 이름으로 찾는다.
@@ -1168,6 +1178,14 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     </div>
   </header>`;
 
+  const DOC_MODAL=`
+  <div class="modal-overlay" id="docModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="docTitle">
+      <div class="modal-head"><div class="t" id="docTitle"></div><button class="modal-close" type="button" id="docClose" aria-label="close">×</button></div>
+      <div class="modal-body doc-body" id="docBody" tabindex="0"></div>
+      <div class="modal-foot"><span></span><button class="btn" type="button" id="docAgree">동의합니다</button></div>
+    </div>
+  </div>`;
   const FOOTER=`
   <footer id="contact">
     <div class="wrap foot-grid">
@@ -1236,10 +1254,11 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
           </div>
           <div class="mfield"><label>인원 · 규모 (선택)</label><input type="text" data-field="gsize" placeholder="예: 20명" /></div>
           <div class="mfield"><label>문의 내용</label><textarea rows="3" data-field="gmsg" placeholder="희망 일정, 예산, 요청 사항 등을 남겨주세요."></textarea></div>
+          <label class="same-ck agree-ck"><input type="checkbox" data-agree="consent-inq" /><span>(필수) 개인정보 수집·이용에 동의합니다</span></label>
         </div>
         <div id="groupDone" class="modal-done" style="display:none"><div class="check">◎</div><h3>문의가 접수되었습니다</h3><p>확인 후 입력하신 연락처로 안내드리겠습니다.</p></div>
       </div>
-      <div class="err-bar" role="alert"><div class="err" data-err="group">문의 유형 · 지점 · 회사/단체명 · 담당자명 · 연락처를 입력해 주세요.</div></div>
+      <div class="err-bar" role="alert"><div class="err" data-err="group">문의 유형 · 지점 · 회사/단체명 · 담당자명 · 연락처를 입력해 주세요.</div><div class="err" data-err="agree">개인정보 수집·이용에 동의해 주세요.</div></div>
       <div class="modal-foot" id="groupFoot"><span></span><button class="btn" id="groupSubmit">문의 보내기</button></div>
     </div>
   </div>`;
@@ -1282,29 +1301,30 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
           <div class="mfield"><label>이메일 (선택)</label><input type="email" data-field="email" /></div>
           <div class="mfield"><label>남길 말 (선택)</label><textarea rows="2" data-field="msg"></textarea></div>
           <p class="foot-sub" style="margin-top:-4px;font-size:12px">예약 안내는 입력하신 연락처와 이메일로 전달되니 정확하게 입력해 주세요.</p>
+          <label class="same-ck agree-ck"><input type="checkbox" data-agree="consent-app" /><span>(필수) 개인정보 수집·이용에 동의합니다</span></label>
           
           </div>
         <div class="modal-step" data-step="5"><div class="step-label">STEP 5 / 6</div><div class="step-q">입력하신 내용을 확인해 주세요.</div><div class="summary" id="confirmSummary"></div><p class="foot-sub" style="margin-top:12px;color:var(--ink-soft)">잘못된 정보는 접수가 어려울 수 있어요. 확인 후 결제 단계로 진행합니다.</p></div>
         <div class="modal-step" data-step="6"><div class="step-label">STEP 6 / 6</div><div class="step-q">결제 방법을 선택해 주세요.</div>
           <div class="pay-amt">결제 금액 <b id="payAmt">-</b></div>
           <div class="opt-list" data-field="pay">
-            <div class="opt" data-val="transfer"><div><div class="ti">계좌이체</div><div class="de">안내 링크에서 전액 입금</div></div></div>
+            <div class="opt" data-val="transfer"><div><div class="ti">계좌이체</div><div class="de">전액 입금</div></div></div>
             <div class="opt" data-val="smartstore"><div><div class="ti">스마트스토어 카드 결제</div><div class="de">네이버 스마트스토어에서 카드로 결제</div></div></div>
-            <div class="opt" data-val="onsite"><div><div class="ti">현장 결제</div><div class="de">예약금 입금 후 잔액은 방문 시 현장 카드 결제</div></div></div>
+            <div class="opt" data-val="onsite"><div><div class="ti">현장 결제</div><div class="de">예약금을 입금하고 잔액은 현장에서 결제</div></div></div>
           </div>
           <div id="payTransfer" class="pay-box" style="display:none"></div>
           <div class="mfield" style="margin:18px 0 0"><label for="payerName">입금자명</label><input type="text" id="payerName" maxlength="50" autocomplete="off" /></div>
           <label class="same-ck"><input type="checkbox" id="payerSame" /><span>신청자와 동일</span></label>
           <p class="foot-sub" style="margin-top:6px;font-size:12px">입금하실 통장의 예금주 이름을 적어 주세요. 실제 입금자와 다르면 확인이 늦어질 수 있습니다.</p>
-          
+          <p class="foot-sub" style="margin-top:10px;font-size:13px"><a class="doc-link" href="#" data-doc="refund">취소·환불 안내</a></p>
 </div>
-        <div class="modal-step" data-step="7"><div class="modal-done"><div class="check">◎</div><h3>신청이 접수되었습니다</h3><p id="doneMsg">결제(입금) 확인 후 예약이 확정되면 안내드립니다.</p><p class="done-reopen" id="doneReopen" style="display:none"><a id="payAgain" href="#" target="_blank" rel="noopener">결제 페이지 다시 열기 ↗</a></p></div></div>
+        <div class="modal-step" data-step="7"><div class="modal-done"><div class="check">◎</div><h3>신청이 접수되었습니다</h3><p id="doneMsg">결제(입금) 확인 후 예약이 확정되면 안내드립니다.</p><div id="doneBox" style="display:none"></div><p class="done-reopen" id="doneReopen" style="display:none"><a id="payAgain" href="#" target="_blank" rel="noopener">결제 페이지 다시 열기 ↗</a></p></div></div>
       </div>
-      <div class="err-bar" role="alert"><div class="err" data-err="branch">항목을 선택해 주세요.</div><div class="err" data-err="class">항목을 선택해 주세요.</div><div class="err" data-err="visit">날짜와 시간을 입력해 주세요.</div><div class="err" data-err="qty">500ml 수량은 신청 인원 수 이상이어야 합니다.</div><div class="err" data-err="cap">선택한 시간의 잔여 좌석보다 인원이 많습니다. 인원을 줄이거나 다른 시간을 선택해 주세요.</div><div class="err" data-err="contact">이름·연락처를 입력해 주세요.</div><div class="err" data-err="phoneFormat">연락처 형식이 올바르지 않습니다. (예: 010-0000-0000)</div><div class="err" data-err="pay">결제 방법을 선택해 주세요.</div><div class="err" data-err="payer">입금자명을 입력하거나 '신청자와 동일'을 체크해 주세요.</div></div>
+      <div class="err-bar" role="alert"><div class="err" data-err="branch">항목을 선택해 주세요.</div><div class="err" data-err="class">항목을 선택해 주세요.</div><div class="err" data-err="visit">날짜와 시간을 입력해 주세요.</div><div class="err" data-err="qty">500ml 수량은 신청 인원 수 이상이어야 합니다.</div><div class="err" data-err="cap">선택한 시간의 잔여 좌석보다 인원이 많습니다. 인원을 줄이거나 다른 시간을 선택해 주세요.</div><div class="err" data-err="contact">이름·연락처를 입력해 주세요.</div><div class="err" data-err="phoneFormat">연락처 형식이 올바르지 않습니다. (예: 010-0000-0000)</div><div class="err" data-err="emailFormat">이메일 형식이 올바르지 않습니다.</div><div class="err" data-err="agree">개인정보 수집·이용에 동의해 주세요.</div><div class="err" data-err="pay">결제 방법을 선택해 주세요.</div><div class="err" data-err="payer">입금자명을 입력하거나 '신청자와 동일'을 체크해 주세요.</div></div>
       <div class="am-foot" id="modalFoot">
         <button class="am-back" type="button" id="btnBack">← 이전</button>
         <button class="am-next" type="button" id="btnNext"><span>다음</span><span aria-hidden="true">→</span></button>
-        <button class="am-next" type="button" id="payGo" style="display:none"><span>결제 페이지로 이동</span><span aria-hidden="true">→</span></button>
+        <button class="am-next" type="button" id="payGo" style="display:none"><span>신청하기</span><span aria-hidden="true">→</span></button>
       </div>
       </div>
       <button class="am-close am-close-abs" type="button" id="modalClose" aria-label="close">×</button>
@@ -1318,7 +1338,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
   (function(){var vv=window.visualViewport;if(!vv)return;
     var sync=function(){document.body.classList.toggle('zooming',vv.scale>1.05);};
     vv.addEventListener('resize',sync);vv.addEventListener('scroll',sync);sync();})();
-  document.body.insertAdjacentHTML('beforeend',FOOTER+FLOATY+GROUP_MODAL+LIGHTBOX+APPLY_MODAL);
+  document.body.insertAdjacentHTML('beforeend',FOOTER+FLOATY+GROUP_MODAL+LIGHTBOX+APPLY_MODAL+DOC_MODAL);
 
   /* ---------- 어드민 설정(uuhee_settings) 반영 ---------- */
   (function(){
@@ -1330,8 +1350,8 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       var fl=document.getElementById('footLinks'),fb=document.getElementById('footBiz'),fcp=document.getElementById('footCopy');
       if(fl){var lk=[];
         lk.push(lg.termsUrl?'<a href="'+E(lg.termsUrl)+'" target="_blank" rel="noopener">이용약관</a>':'<span>이용약관</span>');
-        lk.push(lg.privacyUrl?'<a href="'+E(lg.privacyUrl)+'" target="_blank" rel="noopener"><b>개인정보처리방침</b></a>':'<span><b>개인정보처리방침</b></span>');
-        lk.push(lg.refundUrl?'<a href="'+E(lg.refundUrl)+'" target="_blank" rel="noopener">취소·환불 안내</a>':'<span>취소·환불 안내</span>');
+        lk.push(lg.privacyUrl?'<a href="'+E(lg.privacyUrl)+'" target="_blank" rel="noopener"><b>개인정보처리방침</b></a>':'<a href="#" data-doc="privacy"><b>개인정보처리방침</b></a>');
+        lk.push(lg.refundUrl?'<a href="'+E(lg.refundUrl)+'" target="_blank" rel="noopener">취소·환불 안내</a>':'<a href="#" data-doc="refund">취소·환불 안내</a>');
         fl.innerHTML=lk.join('<i>·</i>');}
       var fbr=document.getElementById('footBranches');
       if(fbr){var bl=(S.branches||[]).filter(function(b){return b&&b.name;});
@@ -1558,6 +1578,21 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     "담근 날부터 과일주 30일 · 꽃 담금주 30~60일 · 약재 담금주 30~90일 (나만의 조합에 따라 음용 시기는 차이가 날 수 있습니다.)": "From the day you make it: fruit 30 days · flower 30–60 days · herb 30–90 days (timing may vary with your own combination).",
     "숙성 후": "Once ready",
     "재료를 체로 걸러 보관하면 맛이 일정하게 유지됩니다.": "Strain out the ingredients to keep the flavor consistent.",
+    "안내해 드리는 계좌로 입금해 주세요. 입금이 확인되면 예약이 확정됩니다.": "Please transfer to the account we send you. Your booking is confirmed once we receive it.",
+    "신청하고 계좌 보기": "Book and see account",
+    "은행": "Bank",
+    "계좌번호": "Account number",
+    "예금주": "Account holder",
+    "입금액": "Amount",
+    "복사": "Copy",
+    "복사됨": "Copied",
+    "입금 계좌는 카카오톡 접수 안내로 보내 드립니다.": "We'll send the bank account in your KakaoTalk booking message.",
+    "24시간 안에 입금되지 않으면 신청이 자동으로 취소됩니다.": "If we do not receive your payment within 24 hours, the booking is cancelled automatically.",
+    "복사하지 못했습니다. 계좌번호를 길게 눌러 복사해 주세요.": "Could not copy. Please press and hold the account number to copy it.",
+    "(필수) 개인정보 수집·이용에 동의합니다": "(Required) I agree to the collection and use of my personal information",
+    "개인정보 수집·이용에 동의해 주세요.": "Please agree to the collection and use of your personal information.",
+    "이메일 형식이 올바르지 않습니다.": "Please check the email address.",
+    "동의합니다": "I agree",
     "LIQUOR Workshop · 담금주 공방": "Infused Liquor Atelier",
     "과일·꽃·약재 중 2~6가지 재료를 골라 나만의 담금주 콘셉트를 만듭니다.": "Pick 2 to 6 ingredients from fruits, flowers and herbs to shape your own concept.",
     "네이버 플레이스": "Naver Place",
@@ -1589,28 +1624,28 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     "확인": "Review",
     "결제": "Payment",
     "← 이전": "← Back",
-    "결제 페이지로 이동": "Go to payment",
+    "신청하기": "Book",
     "결제 금액": "Amount",
     "계좌이체": "Bank transfer",
-    "안내 링크에서 전액 입금": "Pay the full amount via the link provided",
+    "전액 입금": "Transfer the full amount",
     "스마트스토어 카드 결제": "Card (Naver Smart Store)",
     "스마트스토어 카드결제": "Card (Naver Smart Store)",
     "네이버 스마트스토어에서 카드로 결제": "Pay by card on Naver Smart Store",
     "현장 결제": "Pay on site",
-    "예약금 입금 후 잔액은 방문 시 현장 카드 결제": "Transfer a deposit now, pay the balance by card at your visit",
+    "예약금을 입금하고 잔액은 현장에서 결제": "Transfer a deposit now, pay the balance at your visit",
     "결제 방법을 선택해 주세요.": "Please choose a payment method.",
-    "계좌이체로 결제 금액 전액을 입금해 주세요. 신청이 접수되면 안내 링크가 새 창으로 열립니다.": "Please transfer the full amount. The payment link opens in a new window once your booking is received.",
+    "신청이 접수되면 입금하실 계좌를 알려 드립니다. 결제 금액 전액이 입금되면 예약이 확정됩니다.": "We'll show you the bank account once your booking is received. Your booking is confirmed when we receive the full amount.",
     "네이버 스마트스토어에서 카드로 결제해 주세요. 신청이 접수되면 스마트스토어가 새 창으로 열립니다.": "Please pay by card on Naver Smart Store. It opens in a new window once your booking is received.",
     "예약금": "Deposit",
     "잔액": "Balance",
     "/ 이체": "/ transfer",
     "/ 현장 결제": "/ on site",
-    "예약금 입금이 확인되면 예약이 확정됩니다. 잔액은 방문 시 현장에서 카드로 결제하시거나, 예약금을 환불받으신 뒤 전액을 현장에서 결제하실 수도 있습니다. 신청이 접수되면 예약금 입금 안내 링크가 새 창으로 열립니다.": "Your booking is confirmed once we receive the deposit. At your visit, pay the balance by card, or have the deposit refunded and pay the full amount on site. The deposit link opens in a new window once your booking is received.",
+    "예약금 입금이 확인되면 예약이 확정됩니다. 잔액은 방문 시 현장에서 카드로 결제하시거나, 예약금을 환불받으신 뒤 전액을 현장에서 결제하실 수도 있습니다. 신청이 접수되면 입금하실 계좌를 알려 드립니다.": "Your booking is confirmed once we receive the deposit. At your visit, pay the balance by card, or have the deposit refunded and pay the full amount on site. We'll show you the bank account once your booking is received.",
     "아직 결제 링크가 준비되지 않았습니다. 매장으로 문의해 주세요.": "The payment link is not ready yet. Please contact the store.",
     "접수하는 중…": "Submitting…",
-    "계좌이체 입금 확인 후 예약이 확정되면 안내드립니다.": "We'll notify you once your transfer is received and your booking is confirmed.",
+    "아래 계좌로 입금해 주세요. 입금이 확인되면 예약이 확정되고 안내를 보내 드립니다.": "Please transfer to the account below. Once we receive it, your booking is confirmed and we'll let you know.",
     "스마트스토어 결제 확인 후 예약이 확정되면 안내드립니다.": "We'll notify you once your payment is received and your booking is confirmed.",
-    "예약금 입금 확인 후 예약이 확정됩니다. 잔액은 방문 시 현장에서 카드로 결제해 주세요.": "Your booking is confirmed once we receive the deposit. Please pay the balance by card at your visit.",
+    "아래 계좌로 예약금을 입금해 주세요. 입금이 확인되면 예약이 확정됩니다. 잔액은 방문하셔서 결제해 주세요.": "Please transfer the deposit to the account below. Your booking is confirmed once we receive it. Pay the balance at your visit.",
     "결제(입금) 확인 후 예약이 확정되면 안내드립니다.": "We'll notify you once your payment is received and your booking is confirmed.",
     "결제 페이지 다시 열기 ↗": "Reopen payment page ↗",
     "결제 페이지 열기 ↗": "Open payment page ↗",
@@ -1646,7 +1681,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     [/^최소 (\d+)병$/,'min. $1'],
     [/^(\d+)명$/,'$1'],
     [/^(\d\d:\d\d) · 잔여 (\d+)석(?: \((지난 시간|마감)\))?$/,function(m,t,n,x){return t+' · '+n+' left'+(x?(x==='마감'?' (full)':' (past)'):'');}],
-    [/^([\d,]+)원 예약금 결제하기$/,'Pay ₩$1 deposit'],
+    [/^한 번에 입금해 주세요\. .*매장(\([\d-]+\))?으로 연락해 주세요\.$/,function(m,p){return 'Please pay in one transfer. Split payments, or a different payer name or amount, cannot be checked automatically. If that happens, please contact the branch'+(p?' '+p:'')+'.';}],
     [/^([\d,]+)원 결제하기$/,'Pay ₩$1'],
     [/^\S+ \d+병(, \S+ \d+병)*$/,function(m){return m.replace(/ (\d+)병/g,' × $1');}],
     [/^아래 버튼을 눌러 결제를 진행해 주세요\. (.+)$/,function(m,r){return 'Please tap the button below to pay. '+(tr(r)||r);}],
@@ -1699,6 +1734,83 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
   /* ---------- 지점 탭 (있으면) ---------- */
   document.querySelectorAll('.branch-tab').forEach(t=>t.addEventListener('click',()=>{
     const sib=t.parentElement.querySelectorAll('.branch-tab');sib.forEach(x=>x.classList.remove('active'));t.classList.add('active');}));
+
+  /* ---------- 약관 팝업: 개인정보 동의 · 처리방침 · 취소/환불 ----------
+     __openDoc(종류) 로 연다. 종류가 consent-* 이면 '동의합니다' 버튼이 붙고, 누르면 onAgree 를 부른다.
+     글을 고칠 때는 한글·영어를 함께 고친다. 환불 규정은 카톡 접수 안내 템플릿에도 적혀 있다. */
+  (function(){
+    const m=document.getElementById('docModal');if(!m)return;
+    const E=s=>String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+    const S=()=>{try{return JSON.parse(localStorage.getItem('uuhee_settings')||'{}');}catch(e){return {};}};
+    const ul=a=>'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>',sec=(h,b)=>'<h4>'+h+'</h4>'+(Array.isArray(b)?ul(b):'<p>'+b+'</p>');
+    const tbl=r=>'<div class="doc-t"><table>'+r.map((c,i)=>'<tr>'+c.map(x=>(i?'<td>':'<th>')+x+(i?'</td>':'</th>')).join('')+'</tr>').join('')+'</table></div>';
+    const phones=()=>(S().branches||[]).filter(b=>b&&b.name&&b.phone).map(b=>E(b.name)+' '+E(b.phone));
+    const KEEP={ko:['계약 또는 청약철회 기록: 5년','대금 결제와 재화 공급 기록: 5년','소비자 불만 또는 분쟁 처리 기록: 3년'],
+      en:['Contracts and cancellations: 5 years','Payments and supply of services: 5 years','Customer complaints and disputes: 3 years']};
+    const consent={
+      ko:g=>sec('수집 항목',g?['필수: 회사·단체명, 담당자명, 연락처, 문의 유형, 희망 지점','선택: 이메일, 인원, 신청 용량, 문의 내용']:['필수: 이름, 연락처, 입금자명, 예약 내용(지점, 클래스, 날짜, 시간, 인원, 용량, 결제 방법)','선택: 이메일, 남길 말'])
+        +sec('이용 목적',g?'문의 접수와 상담, 견적 안내, 일정 협의':'예약 접수와 확인, 입금 확인, 예약 안내(카카오톡, 이메일), 변경·취소·환불 처리')
+        +sec('보유 및 이용 기간','목적을 이룰 때까지 보관한 뒤 파기합니다. 다만 전자상거래법에 따라 아래 기록은 정해진 기간 동안 보관합니다.')+ul(KEEP.ko)
+        +sec('동의를 거부할 권리',g?'동의하지 않으실 수 있습니다. 다만 필수 항목에 동의하지 않으시면 문의를 접수할 수 없습니다.':'동의하지 않으실 수 있습니다. 다만 필수 항목에 동의하지 않으시면 예약을 접수할 수 없습니다.'),
+      en:g=>sec('What we collect',g?['Required: company or group name, contact name, phone number, inquiry type, preferred branch','Optional: email, group size, volume, message']:['Required: name, phone number, payer name, booking details (branch, class, date, time, guests, size, payment method)','Optional: email, note'])
+        +sec('Why we use it',g?'To receive and answer your inquiry, send a quote and arrange a schedule':'To take and confirm your booking, check your payment, send booking messages (KakaoTalk, email), and handle changes, cancellations and refunds')
+        +sec('How long we keep it','We delete it once the purpose is fulfilled. Under the Korean E-Commerce Act, the records below are kept for a set period.')+ul(KEEP.en)
+        +sec('Your right to refuse','You may refuse. Without consent to the required items, however, we cannot accept your '+(g?'inquiry.':'booking.'))};
+    const refund={
+      ko:()=>'<p>수업일을 기준으로 아래와 같이 환불해 드립니다.</p>'+tbl([['취소 시점','환불'],['4일 전까지','100%'],['3일 전','70%'],['2일 전','50%'],['1일 전, 당일','변경 및 취소 불가']])
+        +sec('신청하신 뒤',['신청 후 24시간 안에 입금되지 않으면 신청이 자동으로 취소됩니다.','예약 시간에서 20분 넘게 늦으시면 수업을 진행하기 어렵습니다.'])
+        +sec('변경·취소 방법','예약하신 매장으로 연락해 주세요.')+ul(phones()),
+      en:()=>'<p>Refunds depend on how long before the class you cancel.</p>'+tbl([['When you cancel','Refund'],['4 or more days before','100%'],['3 days before','70%'],['2 days before','50%'],['1 day before or same day','No changes or cancellations']])
+        +sec('After you book',['If we do not receive your payment within 24 hours, the booking is cancelled automatically.','If you arrive more than 20 minutes late, we may not be able to run your class.'])
+        +sec('How to change or cancel','Please contact the branch you booked.')+ul(phones())};
+    const privacy={
+      ko:()=>{const l=S().legal||{},co=E(l.company||'유유히');return '<p>'+co+'(이하 ‘유유히’)는 개인정보 보호법에 따라 고객의 개인정보를 보호하고, 아래와 같이 처리합니다.</p>'
+        +sec('1. 처리 목적과 항목',['클래스 예약: 이름, 연락처, 입금자명, 예약 내용, 이메일(선택), 남길 말(선택)','단체·기업 문의: 회사·단체명, 담당자명, 연락처, 문의 내용, 이메일(선택)','입금 확인과 환불: 입금자명, 입금 금액, 입금 일시, 입금 은행'])
+        +sec('2. 보유 기간','목적을 이룰 때까지 보관한 뒤 지체 없이 파기합니다. 다만 전자상거래법에 따라 아래 기록은 정해진 기간 동안 보관합니다.')+ul(KEEP.ko)
+        +sec('3. 제3자 제공','고객의 동의가 있거나 법률에 따른 경우가 아니면 개인정보를 다른 곳에 제공하지 않습니다.')
+        +sec('4. 처리 위탁과 국외 이전','예약을 처리하기 위해 아래 업체의 서비스를 이용합니다. 국외 업체에는 신청하시는 시점에 암호화된 통신으로 전달되며, 보유 기간은 2번과 같습니다.')
+        +tbl([['업체','맡기는 일','국가'],['솔라피','카카오톡 알림톡, 문자 발송','한국'],['Supabase','예약·문의 정보 보관','일본(서버), 미국'],['Google','이메일 발송, 입금 알림 수신','미국'],['GitHub','입금 확인 처리, 백업(5일 보관)','미국']])
+        +'<p>국외 이전을 원하지 않으시면 홈페이지로 신청하지 않고 매장에 직접 문의하실 수 있습니다.</p>'
+        +sec('5. 파기 방법','전자 파일은 복구할 수 없는 방법으로 삭제합니다.')
+        +sec('6. 고객의 권리','언제든지 개인정보의 열람, 정정, 삭제, 처리 정지를 요청하고 동의를 철회하실 수 있습니다. 아래 연락처로 요청하시면 지체 없이 처리합니다.')
+        +sec('7. 안전성 확보 조치','예약 정보는 로그인한 관리자만 볼 수 있으며, 모든 통신은 암호화됩니다.')
+        +sec('8. 쿠키와 자동 수집','광고나 방문 분석을 위한 쿠키를 쓰지 않습니다. 화면을 빨리 띄우기 위해 언어 설정과 홈페이지 내용을 고객의 브라우저에 저장하며, 브라우저 설정에서 지우실 수 있습니다.')
+        +sec('9. 개인정보 보호책임자',[(l.privacy||l.ceo)?'책임자: '+E(l.privacy||l.ceo):'',l.email?'이메일: '+E(l.email):''].filter(Boolean).concat(phones()))
+        +sec('10. 권익 침해 구제',['개인정보침해신고센터 118 (privacy.kisa.or.kr)','개인정보분쟁조정위원회 1833-6972 (www.kopico.go.kr)','대검찰청 1301, 경찰청 182'])
+        +'<p>시행일: 2026년 12월 19일</p>';},
+      en:()=>{const l=S().legal||{},co=E(l.company||'UUHEE');return '<p>'+co+' (“UUHEE”) protects your personal information under the Korean Personal Information Protection Act and handles it as follows.</p>'
+        +sec('1. Purpose and items',['Class bookings: name, phone number, payer name, booking details, email (optional), note (optional)','Group and corporate inquiries: company or group name, contact name, phone number, message, email (optional)','Payment checks and refunds: payer name, amount, time and bank of the transfer'])
+        +sec('2. Retention','We delete your information without delay once the purpose is fulfilled. Under the Korean E-Commerce Act, the records below are kept for a set period.')+ul(KEEP.en)
+        +sec('3. Sharing with third parties','We do not share your information with others unless you agree or the law requires it.')
+        +sec('4. Service providers and overseas transfer','We use the providers below to handle bookings. Information goes to overseas providers over encrypted connections when you submit a booking, and is kept for the periods in section 2.')
+        +tbl([['Provider','What it does','Country'],['Solapi','Sends KakaoTalk and text messages','Korea'],['Supabase','Stores bookings and inquiries','Japan (server), USA'],['Google','Sends email, receives deposit notices','USA'],['GitHub','Checks deposits, backups (kept 5 days)','USA']])
+        +'<p>If you do not want your information sent overseas, you can contact a branch directly instead of booking on this site.</p>'
+        +sec('5. Deletion','Electronic files are deleted so that they cannot be recovered.')
+        +sec('6. Your rights','You may ask to see, correct, delete or stop the use of your information, or withdraw consent, at any time. Contact us below and we will act without delay.')
+        +sec('7. Security','Only signed-in administrators can see booking information, and all connections are encrypted.')
+        +sec('8. Cookies','We use no advertising or analytics cookies. To load faster, the site stores your language choice and page content in your browser. You can clear this in your browser settings.')
+        +sec('9. Privacy officer',[(l.privacy||l.ceo)?'Officer: '+E(l.privacy||l.ceo):'',l.email?'Email: '+E(l.email):''].filter(Boolean).concat(phones()))
+        +sec('10. Where to get help',['KISA Privacy Center 118 (privacy.kisa.or.kr)','Personal Information Dispute Mediation Committee 1833-6972 (www.kopico.go.kr)','Prosecutors’ Office 1301, National Police 182'])
+        +'<p>Effective December 19, 2026</p>';}};
+    const DOC={'consent-app':['개인정보 수집·이용 동의','Consent to Collect and Use Personal Information',L=>consent[L](false)],
+      'consent-inq':['개인정보 수집·이용 동의','Consent to Collect and Use Personal Information',L=>consent[L](true)],
+      privacy:['개인정보처리방침','Privacy Policy',L=>privacy[L]()],refund:['취소·환불 안내','Cancellation and Refund Policy',L=>refund[L]()]};
+    let agree=null,prev='',back=null;
+    const close=()=>{if(!m.classList.contains('open'))return;m.classList.remove('open');document.body.style.overflow=prev;agree=null;if(back&&back.focus)back.focus();};
+    const open=window.__openDoc=(k,onAgree)=>{const d=DOC[k];if(!d)return;const L=document.documentElement.lang==='en'?'en':'ko';
+      document.getElementById('docTitle').textContent=d[L==='en'?1:0];const b=document.getElementById('docBody');b.innerHTML=d[2](L);
+      agree=onAgree||null;document.getElementById('docAgree').style.display=agree?'':'none';
+      back=document.activeElement;prev=document.body.style.overflow;document.body.style.overflow='hidden';m.classList.add('open');b.scrollTop=0;document.getElementById('docClose').focus();};
+    document.getElementById('docClose').addEventListener('click',close);
+    m.addEventListener('click',e=>{if(e.target===m)close();});
+    document.getElementById('docAgree').addEventListener('click',()=>{const f=agree;close();if(f)f();});
+    // 신청창 위에 떠 있을 때 Esc 는 이 팝업만 닫는다.
+    window.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.classList.contains('open')){e.stopPropagation();close();}},true);
+    document.addEventListener('click',e=>{const t=e.target.closest('[data-doc]');if(t){e.preventDefault();open(t.dataset.doc);}});
+    // 동의 체크: 켤 때는 내용을 먼저 보여주고, '동의합니다'를 눌러야 체크된다.
+    document.querySelectorAll('input[data-agree]').forEach(c=>c.addEventListener('click',e=>{if(!c.checked)return;e.preventDefault();
+      open(c.dataset.agree,()=>{c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));});}));
+  })();
 
   /* ---------- 클래스 신청 모달 ---------- */
   (function(){
@@ -1782,27 +1894,41 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       if(n===1&&!data.class)return err('class'),false;
       if(n===2&&!data.branch)return err('branch'),false;
       if(n===3){if(!data.date||!data.time)return err('visit'),false;var tsel=modal.querySelector('select[data-field="time"]');var topt=tsel&&tsel.options[tsel.selectedIndex];if(topt&&topt.dataset.rem!=null){var rem=parseInt(topt.dataset.rem,10);var ppl=parseInt(data.people||'1',10)||1;if(ppl>rem)return err('cap'),false;}var qtys=modal.querySelectorAll('[data-qty]');if(qtys.length){var people=parseInt(data.people||'1',10)||1;var q500=0;data.qty={};qtys.forEach(function(inp){var sz=inp.dataset.qty,v=parseInt(inp.value||'0',10)||0;data.qty[sz]=v;if(/500/.test(sz))q500+=v;});if(q500<people)return err('qty'),false;data.size=Object.keys(data.qty).filter(function(k){return data.qty[k]>0;}).map(function(k){return k+' '+data.qty[k]+'병';}).join(', ');var _est=0;Object.keys(data.qty).forEach(function(k){_est+=(data.qty[k]||0)*priceFor(k);});data.estimate=_est;}return true;}
-      if(n===4){if(!data.name||!data.phone)return err('contact'),false;if(!isValidPhone(data.phone))return err('phoneFormat'),false;}
+      if(n===4){if(!data.name||!data.phone)return err('contact'),false;if(!isValidPhone(data.phone))return err('phoneFormat'),false;if(data.email&&!/^\S+@\S+\.\S+$/.test(data.email.trim()))return err('emailFormat'),false;if(!modal.querySelector('[data-agree]').checked)return err('agree'),false;}
       return true;};
     const buildSummary=()=>{const _ev=(data.estimate&&data.estimate>0)?('\u20a9'+Number(data.estimate).toLocaleString()):'가격 협의';const rows=[['지점',data.branch],['클래스',data.class],['용량',data.size||'-'],['날짜',data.date],['시간',data.time],['인원',data.people+'명'],['결제 예상금액',_ev],['이름',data.name],['연락처',data.phone,1],['이메일',data.email||'미입력',1]];
       document.getElementById('confirmSummary').innerHTML=rows.map(r=>'<div class="sr"><span class="k">'+r[0]+'</span><span class="v'+(r[2]?' hi':'')+'">'+(r[1]||'-')+'</span></div>').join('');};
     function inqTypeOf(name){try{var SS=JSON.parse(localStorage.getItem('uuhee_settings')||'{}');var cc=(SS.classes||[]).filter(function(x){return x.name===name;})[0];if(cc&&cc.inquiryOnly){if(/기업/.test(name))return '기업 협업';if(/단체/.test(name))return '단체 클래스';if(/출강/.test(name))return '출강 · 외부 클래스';if(/특강/.test(name))return '특강';return name;}}catch(e){}return '';}
     function branchInfo(){var S2=SET();return (S2.branches||[]).filter(function(b){return String(b.id)===String(data.branchId);})[0]||{};}
-    function payLinkFor(method){var b=branchInfo();if(method==='smartstore')return b.smartstoreLink||'';return b.transferLink||'';} // 계좌이체·현장결제는 동일한 지점별 링크를 재사용
+    // 계좌이체·현장결제 예약금은 어드민(결제수단)에 적힌 계좌로 받는다. 입금 자동확인이 보는 계좌와 같아야 한다.
+    function acct(){var p=SET().pay||{};return p.account?p:null;}
+    function payNow(){var t=parseInt(data.estimate||'0',10)||0;if(data.pay!=='onsite')return t;var d=parseInt((SET().pay||{}).depositAmount||'0',10)||0;return t>0?Math.min(d,t):d;}
+    function payWarn(){var ph=branchInfo().phone||'';return '한 번에 입금해 주세요. 나눠서 입금하시거나 입금자명·금액이 다르면 자동으로 확인되지 않습니다. 이 경우 매장'+(ph?'('+ph+')':'')+'으로 연락해 주세요.';}
+    function renderDoneBox(){
+      var bx=document.getElementById('doneBox');if(!bx)return;if(data.pay==='smartstore'){bx.style.display='none';return;}
+      var a=acct(),won=payNow(),row=function(k,v,x){return '<div class="sr"><span class="k">'+k+'</span><span class="v">'+E(v)+(x||'')+'</span></div>';};
+      bx.innerHTML='<div class="summary">'+(a?row('은행',a.bank)+row('계좌번호',a.account,' <button type="button" class="cp" id="acctCopy">복사</button>')+row('예금주',a.holder):'')
+        +row('입금자명',data.depositor)+(won>0?row('입금액','\u20a9'+won.toLocaleString()):'')+'</div>'
+        +(a?'':'<p class="pb-note">입금 계좌는 카카오톡 접수 안내로 보내 드립니다.</p>')
+        +'<p class="pb-note">24시간 안에 입금되지 않으면 신청이 자동으로 취소됩니다.</p><p class="pb-note">'+E(payWarn())+'</p>';
+      bx.style.display='';
+      var cp=document.getElementById('acctCopy');if(cp)cp.addEventListener('click',function(){navigator.clipboard.writeText(a.account).then(function(){cp.textContent='복사됨';},function(){say('복사하지 못했습니다. 계좌번호를 길게 눌러 복사해 주세요.');});});
+    }
     function doneMsgFor(method){
-      if(method==='transfer')return '계좌이체 입금 확인 후 예약이 확정되면 안내드립니다.';
+      if(method!=='smartstore'&&!acct())return '안내해 드리는 계좌로 입금해 주세요. 입금이 확인되면 예약이 확정됩니다.';
+      if(method==='transfer')return '아래 계좌로 입금해 주세요. 입금이 확인되면 예약이 확정되고 안내를 보내 드립니다.';
       if(method==='smartstore')return '스마트스토어 결제 확인 후 예약이 확정되면 안내드립니다.';
-      if(method==='onsite')return '예약금 입금 확인 후 예약이 확정됩니다. 잔액은 방문 시 현장에서 카드로 결제해 주세요.';
+      if(method==='onsite')return '아래 계좌로 예약금을 입금해 주세요. 입금이 확인되면 예약이 확정됩니다. 잔액은 방문하셔서 결제해 주세요.';
       return '결제(입금) 확인 후 예약이 확정되면 안내드립니다.';
     }
     function renderPayBox(){
       var tb=document.getElementById('payTransfer');if(!tb)return;
       var S2=SET();var deposit=parseInt((S2.pay||{}).depositAmount||'0',10)||0;
-      var link=payLinkFor(data.pay);var html='';
+      var html='';
       if(data.pay==='transfer'){
-        html='<div class="pb-note">계좌이체로 결제 금액 전액을 입금해 주세요. 신청이 접수되면 안내 링크가 새 창으로 열립니다.</div>';
+        html='<div class="pb-note">신청이 접수되면 입금하실 계좌를 알려 드립니다. 결제 금액 전액이 입금되면 예약이 확정됩니다.</div>';
       }else if(data.pay==='smartstore'){
-        html='<div class="pb-note">네이버 스마트스토어에서 카드로 결제해 주세요. 신청이 접수되면 스마트스토어가 새 창으로 열립니다.</div>';
+        html=(branchInfo().smartstoreLink?'':'<div class="pb-note">아직 결제 링크가 준비되지 않았습니다. 매장으로 문의해 주세요.</div>')+'<div class="pb-note">네이버 스마트스토어에서 카드로 결제해 주세요. 신청이 접수되면 스마트스토어가 새 창으로 열립니다.</div>';
       }else if(data.pay==='onsite'){
         var total=parseInt(data.estimate||'0',10)||0;
         var dep=deposit>0?(total>0?Math.min(deposit,total):deposit):0;
@@ -1812,20 +1938,15 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
           +'<div class="pb-row"><span>예약금</span><b>'+(dep>0?fw(dep):'-')+'<em>/ 이체</em></b></div>'
           +'<div class="pb-row"><span>잔액</span><b>'+(total>0?fw(bal):'-')+'<em>/ 현장 결제</em></b></div>'
           +'</div>'
-          +'<div class="pb-note">예약금 입금이 확인되면 예약이 확정됩니다. 잔액은 방문 시 현장에서 카드로 결제하시거나, 예약금을 환불받으신 뒤 전액을 현장에서 결제하실 수도 있습니다. 신청이 접수되면 예약금 입금 안내 링크가 새 창으로 열립니다.</div>';
+          +'<div class="pb-note">예약금 입금이 확인되면 예약이 확정됩니다. 잔액은 방문 시 현장에서 카드로 결제하시거나, 예약금을 환불받으신 뒤 전액을 현장에서 결제하실 수도 있습니다. 신청이 접수되면 입금하실 계좌를 알려 드립니다.</div>';
       }else{tb.style.display='none';return;}
-      if(!link)html+='<div class="pb-note">아직 결제 링크가 준비되지 않았습니다. 매장으로 문의해 주세요.</div>';
+      if(data.pay!=='smartstore')html+='<div class="pb-note">'+E(payWarn())+'</div>';
       tb.innerHTML=html;tb.style.display='block';
     }
     function payButtonLabel(){
-      if(!data.pay)return '결제 페이지로 이동';
-      var S2=SET();
-      if(data.pay==='onsite'){
-        var dep=parseInt((S2.pay||{}).depositAmount||'0',10)||0;
-        return dep>0?(dep.toLocaleString()+'원 예약금 결제하기'):'결제 페이지로 이동';
-      }
+      if(data.pay==='transfer'||data.pay==='onsite')return acct()?'신청하고 계좌 보기':'신청하기';
       var amt=parseInt(data.estimate||'0',10)||0;
-      return amt>0?(amt.toLocaleString()+'원 결제하기'):'결제 페이지로 이동';
+      return data.pay&&amt>0?(amt.toLocaleString()+'원 결제하기'):'신청하기';
     }
     function applyPayOptionVisibility(){
       var b=branchInfo();
@@ -1863,8 +1984,8 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       hideErr();if(!data.pay)return err('pay');
       var pn=document.getElementById('payerName');data.depositor=pn.value.trim();
       if(!data.depositor){pn.scrollIntoView({block:'center'});return err('payer');}
-      var link=payLinkFor(data.pay);
-      if(!link){say('아직 결제 링크가 준비되지 않았습니다. 매장으로 문의해 주세요.');return;}
+      var card=data.pay==='smartstore',link=card?(branchInfo().smartstoreLink||''):'';
+      if(card&&!link){say('아직 결제 링크가 준비되지 않았습니다. 매장으로 문의해 주세요.');return;}
       btn.disabled=true;btn.textContent='접수하는 중…';data.payMethod=data.pay;
       finalizeApp().then(function(r){
         btn.disabled=false;btn.textContent=payButtonLabel();
@@ -1872,11 +1993,11 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
         BOOKED={};
         // 접수가 된 뒤에만 결제창을 연다 — 먼저 열면 자리가 없어 거절된 고객도 돈을 보낼 수 있다.
         // 브라우저가 자동 열기를 막으면(win=null) 완료 화면의 버튼으로 연다.
-        var win=null;try{win=window.open(link,'_blank');}catch(e){}
-        var dm=document.getElementById('doneMsg');if(dm)dm.textContent=(win?'':'아래 버튼을 눌러 결제를 진행해 주세요. ')+doneMsgFor(data.pay);
+        var win=null;if(card)try{win=window.open(link,'_blank');}catch(e){}
+        var dm=document.getElementById('doneMsg');if(dm)dm.textContent=(win||!card?'':'아래 버튼을 눌러 결제를 진행해 주세요. ')+doneMsgFor(data.pay);
         var ra=document.getElementById('payAgain'),rw=document.getElementById('doneReopen');
-        if(ra&&rw){ra.href=link;ra.textContent=win?'결제 페이지 다시 열기 ↗':'결제 페이지 열기 ↗';rw.style.display='';}
-        step=7;render();
+        if(ra&&rw&&!card)rw.style.display='none';else if(ra&&rw){ra.href=link;ra.textContent=win?'결제 페이지 다시 열기 ↗':'결제 페이지 열기 ↗';rw.style.display='';}
+        renderDoneBox();step=7;render();
       });
     });
     showStep(1);
@@ -1903,6 +2024,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       const c=gm.querySelector('[data-field="gcompany"]').value.trim(),n=gm.querySelector('[data-field="gname"]').value.trim(),p=formatPhone(gm.querySelector('[data-field="gphone"]').value.trim());
       const er=gm.querySelector('[data-err="group"]');
       if(!st||!sb||!c||!n||!p){er.style.display='block';return;}er.style.display='none';
+      const ea=gm.querySelector('[data-err="agree"]');if(!gm.querySelector('[data-agree]').checked){ea.style.display='block';return;}ea.style.display='none';
       gsBtn.disabled=true;
       var grec={type:st.dataset.val,branch:sb.dataset.val,branchId:(sb.dataset.bid||''),company:c,name:n,phone:p,email:gm.querySelector('[data-field="gemail"]').value,size:gm.querySelector('[data-field="gsize"]').value,msg:gm.querySelector('[data-field="gmsg"]').value};
       var done=function(){document.getElementById('groupForm').style.display='none';document.getElementById('groupFoot').style.display='none';document.getElementById('groupDone').style.display='block';gsBtn.disabled=false;};
@@ -1935,6 +2057,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       const needVol=vol.classList.contains('show');
       const er=f.querySelector('[data-err="inq"]');
       if(!type||!sb||!c||!n||!p||(needVol&&!vol.value)){er.style.display='block';return;}er.style.display='none';
+      const ea=f.querySelector('[data-err="agree"]');if(!f.querySelector('[data-agree]').checked){ea.style.display='block';return;}ea.style.display='none';
       inqBtn.disabled=true;
       var irec={type:type,volume:vol.value||'',branch:sb.dataset.val,branchId:(sb.dataset.bid||''),company:c,name:n,phone:p,email:f.querySelector('[data-field="iemail"]').value,msg:f.querySelector('[data-field="imsg"]').value};
       var done=function(){f.style.display='none';document.getElementById('inqDone').style.display='block';inqBtn.disabled=false;};

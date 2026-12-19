@@ -12,12 +12,19 @@
 //                        인증 없이 호출한다(공개 흐름). app-receipt와 마찬가지로 이미 카톡알림이
 //                        기록된 건은 중복 발송하지 않는다.
 //  - 'inquiry-confirm' : 문의 확정 안내 — 관리자만 호출 가능(로그인 세션 필요).
+//  - 'staff-alert'     : 매장 전화로 문자 — 입금 자동매칭(서비스 키)만 호출 가능.
+//
+// kakao_notice: 1 접수 발송, 2 확정 발송, 3 접수 실패, 4 확정 실패
+// 신청 접수·확정은 이메일을 적은 고객에게 메일도 보낸다(email_notice: 1 접수, 2 확정).
+// 새 단체 문의, 입금 오류, 자동 카톡 실패는 매장 전화로 문자를 보낸다.
 //
 // 배포: supabase functions deploy send-kakao --project-ref <project-ref>
 // 사전 준비(비밀값 등록, 터미널에서 직접 실행):
 //   supabase secrets set SOLAPI_API_KEY=... SOLAPI_API_SECRET=... SOLAPI_SENDER_NUMBER=01000000000
+//   supabase secrets set GMAIL_APP_PASSWORD=...   (없으면 메일만 건너뛴다)
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import nodemailer from "npm:nodemailer@6.9.16";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -38,6 +45,8 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SOLAPI_API_KEY = Deno.env.get("SOLAPI_API_KEY");
 const SOLAPI_API_SECRET = Deno.env.get("SOLAPI_API_SECRET");
 const SOLAPI_SENDER_NUMBER = Deno.env.get("SOLAPI_SENDER_NUMBER");
+const GMAIL_USER = "uuheess@gmail.com";
+const GMAIL_APP_PASSWORD = Deno.env.get("GMAIL_APP_PASSWORD");
 
 const PFID = "KA01PF260721081535097q1VDJEItaUC";
 const TEMPLATES: Record<string, string> = {
@@ -107,26 +116,119 @@ async function solapiAuthHeader(apiKey: string, apiSecret: string) {
   return `HMAC-SHA256 apiKey=${apiKey}, date=${date}, salt=${salt}, signature=${signature}`;
 }
 
-async function sendAlimtalk(to: string, templateId: string, variables: Record<string, string>) {
-  const authHeader = await solapiAuthHeader(SOLAPI_API_KEY!, SOLAPI_API_SECRET!);
-  const res = await fetch("https://api.solapi.com/messages/v4/send-many/detail", {
-    method: "POST",
-    headers: { Authorization: authHeader, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      messages: [
-        {
-          to,
-          from: SOLAPI_SENDER_NUMBER,
-          kakaoOptions: { pfId: PFID, templateId, variables },
-        },
-      ],
-    }),
+async function solapi(path: string, init: RequestInit = {}) {
+  const res = await fetch("https://api.solapi.com/messages/v4/" + path, {
+    ...init,
+    headers: {
+      Authorization: await solapiAuthHeader(SOLAPI_API_KEY!, SOLAPI_API_SECRET!),
+      "Content-Type": "application/json",
+    },
   });
-  const resBody = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(resBody?.errorMessage || resBody?.message || `솔라피 응답 오류(${res.status})`);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body?.errorMessage || body?.message || `솔라피 응답 오류(${res.status})`);
+  return body;
+}
+
+// 접수된 묶음 번호를 돌려준다. 솔라피는 보낼 수 없는 메시지도 HTTP 200 으로 답하고
+// failedMessageList 에만 적어 두므로, 응답 코드만 보면 실패가 성공으로 기록된다.
+async function sendMessage(message: Record<string, unknown>): Promise<string> {
+  const body = await solapi("send-many/detail", {
+    method: "POST",
+    body: JSON.stringify({ messages: [{ from: SOLAPI_SENDER_NUMBER, ...message }] }),
+  });
+  const bad = body?.failedMessageList?.[0];
+  if (bad) throw new Error(bad.statusMessage || `솔라피 접수 거절(${bad.statusCode})`);
+  return String(body?.groupInfo?.groupId || body?.groupInfo?._id || "");
+}
+
+// 접수된 뒤 카카오가 거절하는 경우(미승인 템플릿, 카카오톡 미사용 번호 등)를 잡는다.
+// 2000·3000 은 처리 중, 4000 은 수신 완료, 나머지는 실패다.
+// ponytail: 12초까지만 기다린다. 그 뒤에 실패하는 건은 못 잡는다 — 문제가 되면 솔라피 웹훅으로 바꾼다.
+async function assertDelivered(groupId: string) {
+  if (!groupId) return;
+  for (let i = 0; i < 6; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const body = await solapi("list?limit=1&groupId=" + encodeURIComponent(groupId)).catch(() => null);
+    const m = Object.values(body?.messageList || {})[0] as
+      | { statusCode?: string; reason?: string }
+      | undefined;
+    const code = String(m?.statusCode || "");
+    if (code === "4000") return;
+    if (code && code !== "2000" && code !== "3000") throw new Error(m?.reason || `카카오톡 발송 실패(${code})`);
   }
-  return resBody;
+}
+
+type Row = Record<string, any>;
+// deno-lint-ignore no-explicit-any
+type Db = any;
+
+// 보내고 결과를 kakao_notice 에 남긴다. 성공 1·2, 실패 3·4.
+async function deliver(
+  db: Db, table: string, id: unknown, ok: 1 | 2, to: string,
+  templateId: string, variables: Record<string, string>, extra: Row = {},
+) {
+  const save = (patch: Row) => db.from(table).update(patch).eq("id", id);
+  try {
+    const gid = await sendMessage({ to, kakaoOptions: { pfId: PFID, templateId, variables } });
+    const { error } = await save({ kakao_notice: ok, ...extra });
+    if (error) throw new Error("발송은 성공했지만 기록 저장에 실패했습니다: " + error.message);
+    await assertDelivered(gid);
+  } catch (e) {
+    await save({ kakao_notice: ok + 2 });
+    throw e;
+  }
+}
+
+// 매장 전화로 문자. 알림이 실패해도 원래 하던 일은 막지 않는다.
+async function alertStaff(db: Db, branchId: unknown, text: string) {
+  try {
+    let q = db.from("branches").select("phone");
+    if (branchId != null) q = q.eq("id", branchId);
+    const { data } = await q;
+    const phones = new Set((data || []).map((b: Row) => String(b.phone || "").replace(/\D/g, "")).filter(Boolean));
+    await Promise.all([...phones].map((to) => sendMessage({ to, text })));
+  } catch (e) {
+    console.error("직원 알림 실패", e);
+  }
+}
+
+const esc = (v: unknown) =>
+  String(v ?? "").replace(/[<>&"]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[ch]!));
+const REFUND = [
+  "4일 전까지 취소: 100% 환불", "3일 전 취소: 70% 환불", "2일 전 취소: 50% 환불", "1일 전 및 당일: 변경 및 취소 불가",
+];
+function mailHtml(lead: string, blocks: [string, [string, string][]][], notes: string[]) {
+  const li = (a: string[]) => `<ul style="margin:0;padding-left:18px">${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  const h = (t: string) => `<h3 style="margin:26px 0 8px;font-size:16px">${esc(t)}</h3>`;
+  return `<div style="max-width:560px;margin:0 auto;padding:28px 20px;color:#292825;font-size:15px;line-height:1.7;font-family:sans-serif">` +
+    `<h2 style="margin:0 0 14px;font-size:22px;font-weight:600">유유히</h2><p style="margin:0">${esc(lead)}</p>` +
+    blocks.map(([t, rows]) =>
+      h(t) + `<table style="width:100%;border-collapse:collapse;font-size:15px">` + rows.map(([k, v]) =>
+        `<tr><td style="padding:7px 12px 7px 0;width:110px;color:#6F6D67;border-bottom:1px solid #E6E5E0">${esc(k)}</td>` +
+        `<td style="padding:7px 0;border-bottom:1px solid #E6E5E0">${esc(v)}</td></tr>`).join("") + `</table>`
+    ).join("") + h("안내") + li(notes) + h("취소와 환불") + li(REFUND) + `</div>`;
+}
+
+// 같은 메일을 두 번 보내지 않게 먼저 email_notice 를 잡고 보낸다. force 는 직원이 다시 보낼 때.
+async function mailOnce(db: Db, a: Row, n: 1 | 2, subject: string, html: string, force = false) {
+  const to = String(a.email || "").trim();
+  if (!GMAIL_APP_PASSWORD || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(to)) return "skip";
+  let q = db.from("applications").update({ email_notice: n }).eq("id", a.id);
+  if (!force) q = q.or(`email_notice.is.null,email_notice.lt.${n}`);
+  const { data, error } = await q.select("id");
+  if (error) { console.error("email_notice 저장 실패", error.message); return "skip"; }
+  if (!data?.length) return "already";
+  try {
+    await nodemailer.createTransport({
+      host: "smtp.gmail.com", port: 465, secure: true,
+      auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD.replace(/\s/g, "") },
+    }).sendMail({ from: { name: "유유히", address: GMAIL_USER }, to, subject, html });
+    return "sent";
+  } catch (e) {
+    console.error("메일 발송 실패", e);
+    await db.from("applications").update({ email_notice: a.email_notice ?? null }).eq("id", a.id);
+    return "failed";
+  }
 }
 
 Deno.serve(async (req) => {
@@ -145,26 +247,36 @@ Deno.serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    // 관리자 전용 트리거는 로그인 세션 + admin_accounts 권한을 확인한다.
-    if (kind === "app-confirm" || kind === "inquiry-confirm") {
-      const authHeader = req.headers.get("Authorization") || "";
-      if (!authHeader) return json({ error: "인증 정보가 없습니다." }, 401);
-      const bearer = authHeader.replace(/^Bearer\s+/i, "").trim();
-      const isService = !!SUPABASE_SERVICE_ROLE_KEY && bearer === SUPABASE_SERVICE_ROLE_KEY;
-      if (!isService) {
+    // 부른 쪽: service(입금 자동매칭) / staff(신청관리 수정 권한이 있는 관리자) / 그 외(고객 브라우저)
+    const authHeader = req.headers.get("Authorization") || "";
+    const bearer = authHeader.replace(/^Bearer\s+/i, "").trim();
+    let role: "service" | "staff" | "" = "";
+    if (SUPABASE_SERVICE_ROLE_KEY && bearer === SUPABASE_SERVICE_ROLE_KEY) role = "service";
+    else if (bearer && bearer !== SUPABASE_ANON_KEY) {
       const caller = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         global: { headers: { Authorization: authHeader } },
       });
-      const { data: userData, error: userErr } = await caller.auth.getUser();
-      if (userErr || !userData?.user?.email) return json({ error: "인증에 실패했습니다." }, 401);
-      const { data: acct } = await admin
-        .from("admin_accounts")
-        .select("perms,is_master")
-        .eq("email", userData.user.email)
-        .maybeSingle();
-      const canUpdate = acct?.is_master || !!acct?.perms?.list?.update;
-      if (!canUpdate) return json({ error: "이 작업을 수행할 권한이 없습니다." }, 403);
+      const { data: userData } = await caller.auth.getUser();
+      if (userData?.user?.email) {
+        const { data: acct } = await admin
+          .from("admin_accounts")
+          .select("perms,is_master")
+          .eq("email", userData.user.email)
+          .maybeSingle();
+        if (acct?.is_master || acct?.perms?.list?.update) role = "staff";
       }
+    }
+    if ((kind === "app-confirm" || kind === "inquiry-confirm") && !role) {
+      return json({ error: "이 작업을 수행할 권한이 없습니다." }, 403);
+    }
+
+    if (kind === "staff-alert") {
+      if (role !== "service") return json({ error: "이 작업을 수행할 권한이 없습니다." }, 403);
+      const { data: a } = await admin.from("applications").select("*").eq("id", id).maybeSingle();
+      if (!a) return json({ error: "신청 건을 찾을 수 없습니다." }, 404);
+      await alertStaff(admin, a.branch_id,
+        `[유유히] 입금 확인 필요\n${a.name}님 ${a.sdate} ${a.stime}\n${String(body?.text || "")}\n어드민 신청관리에서 확인해 주세요.`);
+      return json({ ok: true });
     }
 
     if (kind === "app-receipt" || kind === "app-confirm") {
@@ -176,9 +288,22 @@ Deno.serve(async (req) => {
       if (aerr || !a) return json({ error: "신청 건을 찾을 수 없습니다." }, 404);
       const to = String(a.phone || "").replace(/[^0-9]/g, "");
       if (!to) return json({ error: "수신자 연락처가 없습니다." }, 400);
+      // 자동으로 나가던 카톡이 실패하면 매장이 손님께 직접 연락할 수 있게 알린다.
+      const failed = async (what: string, e: unknown) => {
+        if (role !== "staff") {
+          await alertStaff(admin, a.branch_id, `[유유히] ${what} 카톡 발송 실패\n${a.name}님 ${fmtPhone(a.phone)}\n손님께 직접 안내해 주세요.`);
+        }
+        return json({ error: String((e as Error)?.message || e) }, 500);
+      };
+      const booking: [string, string][] = [
+        ["이름", a.name || "-"], ["지점", a.branch || "-"], ["일시", `${a.sdate || "-"} ${a.stime || ""}`],
+        ["클래스", a.cls || "-"], ["인원", `${a.people ?? "-"}명`],
+      ];
 
       if (kind === "app-receipt") {
-        if (a.kakao_notice) return json({ ok: true, alreadySent: true });
+        if (a.kakao_notice === 1 || a.kakao_notice === 2) return json({ ok: true, alreadySent: true });
+        // 실패한 건을 다시 보내는 것은 직원만 할 수 있다(누구나 부를 수 있는 주소라서).
+        if (a.kakao_notice && !role) return json({ error: "이미 처리된 건입니다." }, 409);
         // pay_method는 코드(transfer/smartstore/onsite)로 저장된다.
         // 코드화 이전에 저장된 한글 라벨도 그대로 받아준다.
         const pm = String(a.pay_method || "");
@@ -197,7 +322,7 @@ Deno.serve(async (req) => {
         });
         const amt = a.estimate == null ? 0 : Math.round(Number(a.estimate));
         // 입금액: 현장결제는 예약금(어드민이 정한 값 우선, 총액을 넘지 않게), 그 외는 전액 — admin.html depositOf() 와 같은 규칙.
-        const { data: site } = await admin.from("site").select("deposit_amount").eq("id", "uuhee").maybeSingle();
+        const { data: site } = await admin.from("site").select("deposit_amount,pay_bank,pay_account,pay_holder").eq("id", "uuhee").maybeSingle();
         const { data: br } = await admin.from("branches").select("phone").eq("id", a.branch_id).maybeSingle();
         const dep = Math.round(Number(site?.deposit_amount) || 0);
         const payNow = a.deposit != null
@@ -220,22 +345,53 @@ Deno.serve(async (req) => {
           "#{신청내용}": qtyText(qty),
           "#{결제금액}": amt.toLocaleString(),
         };
-        await sendAlimtalk(to, TEMPLATES["app-receipt-" + variant], variables);
-        const { error: updErr } = await admin.from("applications").update({ kakao_notice: 1 }).eq("id", id);
-        if (updErr) return json({ error: "발송은 성공했지만 기록 저장에 실패했습니다: " + updErr.message }, 500);
-        return json({ ok: true });
+        const phone = fmtPhone(br?.phone);
+        const won = (n: number) => n.toLocaleString() + "원";
+        const pay: [string, string][] = variant === "smartstore"
+          ? [["결제 방법", "스마트스토어 카드 결제"], ["결제 금액", won(amt)]]
+          : [
+            ...(site?.pay_account
+              ? [["은행", site.pay_bank || "-"], ["계좌번호", site.pay_account], ["예금주", site.pay_holder || "-"]] as [string, string][]
+              : []),
+            ["입금자명", a.depositor || a.name || "-"],
+            [variant === "onsite" ? "예약금" : "입금액", won(payNow)],
+            ...(variant === "onsite" ? [["총 결제 금액", won(amt)]] as [string, string][] : []),
+          ];
+        const [k, m] = await Promise.allSettled([
+          deliver(admin, "applications", id, 1, to, TEMPLATES["app-receipt-" + variant], variables),
+          mailOnce(admin, a, 1, "[유유히] 클래스 신청이 접수되었습니다", mailHtml(
+            variant === "smartstore"
+              ? "신청해 주셔서 감사합니다. 스마트스토어 결제가 확인되면 예약이 확정됩니다."
+              : "신청해 주셔서 감사합니다. 아래 금액이 입금되면 예약이 확정됩니다.",
+            [["접수 내역", [...booking, ["신청 내용", qtyText(qty)]]], [variant === "smartstore" ? "결제" : "입금 안내", pay]],
+            variant === "smartstore"
+              ? [`문의: ${phone}`]
+              : [
+                "24시간 안에 입금되지 않으면 신청이 자동으로 취소됩니다.",
+                `한 번에 입금해 주세요. 나눠서 입금하시거나 입금자명·금액이 다르면 자동으로 확인되지 않습니다. 이 경우 매장(${phone})으로 연락해 주세요.`,
+              ],
+          )),
+        ]);
+        if (k.status === "rejected") return await failed("접수 안내", k.reason);
+        return json({ ok: true, mail: m.status === "fulfilled" ? m.value : "failed" });
       }
 
       // app-confirm — once:true 면 이미 보낸 건은 건너뛴다(자동 발송용).
       // 어드민에서 사람이 누르는 재발송은 once 없이 오므로 그대로 다시 보낸다.
       if (body?.once && a.kakao_notice === 2) return json({ ok: true, alreadySent: true });
-      await sendAlimtalk(to, TEMPLATES["app-confirm"], {});
-      const { error: updErr } = await admin
-        .from("applications")
-        .update({ kakao_notice: 2, status: 3 })
-        .eq("id", id);
-      if (updErr) return json({ error: "발송은 성공했지만 기록 저장에 실패했습니다: " + updErr.message }, 500);
-      return json({ ok: true });
+      const [k, m] = await Promise.allSettled([
+        deliver(admin, "applications", id, 2, to, TEMPLATES["app-confirm"], {}, { status: 3 }),
+        mailOnce(admin, a, 2, "[유유히] 예약이 확정되었습니다", mailHtml(
+          "예약이 확정되었습니다. 매장에서 뵙겠습니다.", [["예약 내역", booking]], [
+            "방문하실 때 신분증을 꼭 가져와 주세요.",
+            "정각에 시작합니다. 예약 시간에서 20분 넘게 늦으시면 수업을 진행하기 어렵습니다.",
+            "담금주 시음이 있어 대중교통 이용을 권해 드립니다.",
+            "음식물과 음료는 반입하실 수 없습니다.",
+          ],
+        ), !body?.once),
+      ]);
+      if (k.status === "rejected") return await failed("예약 확정", k.reason);
+      return json({ ok: true, mail: m.status === "fulfilled" ? m.value : "failed" });
     }
 
     if (kind === "inquiry-receipt" || kind === "inquiry-confirm") {
@@ -245,7 +401,11 @@ Deno.serve(async (req) => {
       if (!to) return json({ error: "수신자 연락처가 없습니다." }, 400);
 
       if (kind === "inquiry-receipt") {
-        if (g.kakao_notice) return json({ ok: true, alreadySent: true });
+        if (g.kakao_notice === 1 || g.kakao_notice === 2) return json({ ok: true, alreadySent: true });
+        if (g.kakao_notice && !role) return json({ error: "이미 처리된 건입니다." }, 409);
+        if (role !== "staff") {
+          await alertStaff(admin, g.branch_id, `[유유히] 새 단체·기업 문의\n${g.company || "-"} ${g.name || ""}님 ${fmtPhone(g.phone)}\n어드민 신청관리에서 확인해 주세요.`);
+        }
         const variables = {
           "#{회사단체명}": g.company || "-",
           "#{담당자명}": g.name || "-",
@@ -254,19 +414,12 @@ Deno.serve(async (req) => {
           "#{인원}": g.isize || "-",
           "#{문의내용}": g.msg || "-",
         };
-        await sendAlimtalk(to, TEMPLATES["inquiry-receipt"], variables);
-        const { error: updErr } = await admin.from("inquiries").update({ kakao_notice: 1 }).eq("id", id);
-        if (updErr) return json({ error: "발송은 성공했지만 기록 저장에 실패했습니다: " + updErr.message }, 500);
+        await deliver(admin, "inquiries", id, 1, to, TEMPLATES["inquiry-receipt"], variables);
         return json({ ok: true });
       }
 
       // inquiry-confirm
-      await sendAlimtalk(to, TEMPLATES["app-confirm"], {});
-      const { error: updErr } = await admin
-        .from("inquiries")
-        .update({ kakao_notice: 2, status: 3 })
-        .eq("id", id);
-      if (updErr) return json({ error: "발송은 성공했지만 기록 저장에 실패했습니다: " + updErr.message }, 500);
+      await deliver(admin, "inquiries", id, 2, to, TEMPLATES["app-confirm"], {}, { status: 3 });
       return json({ ok: true });
     }
 

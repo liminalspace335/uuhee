@@ -131,6 +131,9 @@ alter table applications add column if not exists status int default 1;
 alter table applications add column if not exists pay_method text;
 alter table applications add column if not exists memo text;
 alter table applications add column if not exists depositor text;   -- 예약금을 보내는 사람 이름
+alter table applications add column if not exists email_notice smallint;   -- 고객 이메일: 1 접수, 2 확정
+alter table applications add column if not exists privacy_agreed_at timestamptz   -- 홈페이지 접수 때만 남는다
+  default (case when auth.role() = 'anon' then now() end);
 
 -- 신청건의 용량별 수량 (일대다)
 create table if not exists application_items (
@@ -150,6 +153,8 @@ create table if not exists inquiries (
 );
 alter table inquiries add column if not exists status int default 1;
 alter table inquiries add column if not exists memo text;
+alter table inquiries add column if not exists privacy_agreed_at timestamptz
+  default (case when auth.role() = 'anon' then now() end);
 
 -- ============================================================
 -- RLS (접근 정책)
