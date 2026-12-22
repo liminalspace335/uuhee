@@ -51,7 +51,7 @@ const PFID = "KA01PF260721081535097q1VDJEItaUC";
 const TEMPLATES: Record<string, string> = {
   "app-receipt-transfer": "KA01TP261218121935260eHKlGTaTLG3",
   "app-receipt-onsite": "KA01TP261218123653475I6IgyNEk7MV",
-  "app-receipt-smartstore": "KA01TP260721094950973qcaOpCnJgC2",
+  "app-receipt-smartstore": "KA01TP261222150613483kV3kiH279cT",
   "app-confirm": "KA01TP26121812450394284fIMt5bVVy",
   "inquiry-receipt": "KA01TP260721095352213nbtPJ5jNnXG",
 };
