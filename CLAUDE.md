@@ -86,4 +86,6 @@ Admin login is Supabase Auth (email/password). `admin_accounts` holds `is_master
 
 ### Known UI conventions worth preserving
 - Text fields that should preserve the admin's line breaks rely on CSS `white-space: pre-wrap` on the rendering element/class (`.lead`, `.card .desc`, `.cat-card p`) rather than converting `\n` to `<br>`.
+- In admin.html nothing is written to the server until the user presses a 저장 button: deletes (신청관리 rows, the detail modal, accounts) only mark rows, toggles (알림, 결제수단) and 휴무/개별설정 해제 wait for their save button. `unsavedList()` (settings diff against `SAVED`, plus pending deletes and the open schedule date) drives the leave-menu confirm and `beforeunload`; discarding reloads from the server. Keep new edit features on this rule.
+- The 알림관리 previews (`RECEIPT_TEMPLATE_*`, `CONFIRM_MSG`, `INQUIRY_TEMPLATE`) must match the approved Solapi templates word for word. The account number is in the templates but not in this public repo: the preview fills `#{계좌번호}` from 결제수단.
 - `admin.html`'s generic table editor (`makeTable`) supports a `type: 'ta'` column for multi-line textarea cells (added for class descriptions) alongside the existing `select`/`toggle`/`check`/`image`/`num` types — reuse this instead of a one-off custom field when a table column needs multi-line input.

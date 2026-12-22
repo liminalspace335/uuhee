@@ -146,6 +146,8 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .sub-toolbar #subSearch{flex:1;min-width:150px}
 .sub-toolbar .btn,.sub-toolbar .del{white-space:nowrap;padding:7px 12px;font-size:12px}
 .sub-toolbar #subCount{white-space:nowrap}
+.subs tr.del-pend td{text-decoration:line-through;opacity:.5;background:#fbeeec}
+.del-note{margin:0 0 12px;padding:9px 12px;border-radius:6px;background:#fbeeec;color:#b3412e;font-size:13px;font-weight:600}
 .sub-toolbar input,.sub-toolbar select{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:7px 9px;color:var(--ink);background:#fff;white-space:nowrap}
 .sub-toolbar #subSearch{min-width:220px}
 .btn-sm{padding:5px 12px;font-size:12px}
@@ -329,14 +331,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
             <button class="btn ghost" id="bulkApply" data-ico="⇄">상태변경</button>
             <button class="btn ghost" id="bulkNotify" data-ico="✉">안내</button>
             <button class="btn ghost" id="subAdd" data-ico="＋">+ 추가</button>
-            <button class="del" id="bulkDel" data-ico="✕">삭제</button>
+            <button class="del" id="bulkDel" data-ico="✕">삭제</button><button class="btn ghost" id="subUndo" style="display:none">삭제 취소</button><button class="btn gold" id="subSave" style="display:none">저장</button>
             <span class="muted" id="subCount" style="margin-left:6px"></span>
           </div>
           <div class="tbl-wrap" id="subsTable"></div>
           <div class="amodal-ov" id="subEdit" style="display:none">
             <div class="amodal">
               <div class="amodal-h"><b id="seTitle">수정</b><button type="button" id="seClose" class="amodal-x">×</button></div>
-              <div class="amodal-b" id="seBody"></div>
+              <div class="amodal-b"><div class="del-note" id="seDelNote" style="display:none">삭제 표시됨 — 저장을 누르면 이 건이 삭제됩니다.</div><div id="seBody"></div></div>
               <div class="amodal-f"><button type="button" class="del" id="seDelete">삭제</button><button type="button" class="btn ghost" id="seReceipt" style="display:none">접수안내</button><button type="button" class="btn ghost" id="seConfirm" style="display:none">확정안내</button><button type="button" class="btn ghost" id="seInquiry" style="display:none">문의접수안내(수동)</button><button type="button" class="btn ghost" id="seGroupConfirm" style="display:none">확정안내</button><span style="flex:1"></span><button type="button" class="btn gold" id="seSave">저장</button></div>
             </div>
           </div>
@@ -396,7 +398,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
       </div>
       <div class="panel" id="panel-notify">
         <div class="box">
-          <div class="row-tools"><h3 style="flex:1">알림 발송 문구</h3><span class="saved" id="notifyTogglesSaved">저장됨 ✓</span></div>
+          <div class="row-tools"><h3 style="flex:1">알림 발송 문구</h3><span class="saved" id="notifyTogglesSaved">저장됨 ✓</span><button class="btn gold" id="saveNotify">저장</button></div>
           <div class="desc">신청 접수 시 · 예약 확정 시 고객에게 전달되는 카카오톡 안내 문구입니다. 아래 항목을 클릭하면 실제 발송되는 내용을 확인·복사할 수 있습니다. 이 화면에서는 내용을 수정할 수 없으며, 문구 변경은 솔라피(Solapi)에서 새 알림톡 템플릿을 승인받은 뒤에만 반영됩니다. 활성화 토글은 누르면 즉시 저장됩니다.</div>
           <div class="stat-grid" style="grid-template-columns:repeat(2,1fr)">
             <div class="stat">
@@ -429,8 +431,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
 
       <div class="panel" id="panel-payment">
         <div class="box">
-          <div class="row-tools"><h3 style="flex:1">결제수단 활성화</h3><span class="saved" id="paymentTogglesSaved">저장됨 ✓</span></div>
-          <div class="desc">지점별로 신청 결제 단계에서 고객에게 보여줄 결제수단을 켜고 끌 수 있습니다. 토글을 누르면 즉시 저장됩니다. 비활성화하면 해당 지점의 신청 화면에서 그 옵션이 보이지 않습니다.</div>
+          <div class="row-tools"><h3 style="flex:1">결제수단 활성화</h3><span class="saved" id="paymentTogglesSaved">저장됨 ✓</span><button class="btn gold" id="savePaymentToggles">저장</button></div>
+          <div class="desc">지점별로 신청 결제 단계에서 고객에게 보여줄 결제수단을 켜고 끌 수 있습니다. 켜고 끈 뒤 저장을 눌러야 반영됩니다. 비활성화하면 해당 지점의 신청 화면에서 그 옵션이 보이지 않습니다.</div>
           <div id="paymentTogglesForm"></div>
         </div>
         <div class="box">
@@ -1032,6 +1034,15 @@ if(S.photos&&S.photos.length){if((S.space&&S.space.length)||(S.gallery&&S.galler
   if(changed){try{localStorage.setItem('uuhee_admin_settings',JSON.stringify(S));}catch(e){}}
 })();
 if(window.__cloud)window.__cloud.snap(S); // 여기까지가 '이 창이 처음 읽은 값'
+// 저장한 상태. 일정(schedule·holidays)은 날짜별로 따로 저장하므로 뺀다.
+// 빈 값('', null, [], {})은 '없음'과 같게 본다. 화면이 빈 칸을 채워 넣는 것만으로 바뀐 것으로 치지 않게.
+function sKey(){return JSON.stringify(Object.assign({},S,{schedule:0,holidays:0}),function(k,v){if(v===''||v==null||(typeof v==='object'&&!Object.keys(v).length))return undefined;return v;});}
+var SAVED=sKey();
+function unsavedList(){var n=[];if(sKey()!==SAVED)n.push('설정');if(typeof DELQ!=='undefined'&&Object.keys(DELQ).length)n.push('신청 삭제 표시');if(typeof schedDirty==='function'&&schedDirty())n.push('클래스설정 '+schedDate);if(typeof ACCTDEL!=='undefined'&&Object.keys(ACCTDEL).length)n.push('계정 삭제 표시');return n;}
+// 버릴 때는 서버에서 다시 읽는다(새로고침). 가려던 메뉴를 열어 둔다.
+var LEAVING=false;function discardUnsaved(p){LEAVING=true;if(p)sessionStorage.setItem('uuhee_panel',p);location.reload();}
+function leaveOk(p){var n=unsavedList();if(!n.length)return true;if(confirm('저장하지 않은 변경이 있습니다 ('+n.join(', ')+').\n저장하지 않고 나가면 변경한 내용은 반영되지 않습니다. 나갈까요?'))discardUnsaved(p);return false;}
+window.addEventListener('beforeunload',function(e){if(!LEAVING&&unsavedList().length){e.preventDefault();e.returnValue='';}});
 var __cloudSaving=false,__cloudSavePending=null; // null | 'all' | array of scope names
 /* 서버 저장이 언제 끝났는지(또는 실패했는지) 화면에 정확히 알려주기 위해 결과를 Promise로 돌려준다.
    이전에는 저장 요청만 던져놓고 곧바로 "저장됨 ✓"을 띄워서, 아직 저장 중이거나 실패한 경우에도
@@ -1091,7 +1102,11 @@ function checkNewVersion(){
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden)checkNewVersion();});
 window.addEventListener('focus',checkNewVersion);
-function save(scope){var j=JSON.stringify(S);checkNewVersion();localStorage.setItem('uuhee_admin_settings',j);return __pushCloud(scope);}
+var SCOPE_KEYS={site:['site','pay'],photo_folders:['photoFolders'],concept_media:['conceptMedia']};  // 저장 범위 → S 의 칸
+function save(scope){var j=JSON.stringify(S);checkNewVersion();localStorage.setItem('uuhee_admin_settings',j);
+  // 저장한 범위만 '저장됨'으로 옮긴다. 다른 범위에서 저장하지 않은 변경은 그대로 남는다.
+  var sv=JSON.parse(SAVED),cur=JSON.parse(sKey());[].concat(scope).forEach(function(sc){(SCOPE_KEYS[sc]||[sc]).forEach(function(k){sv[k]=cur[k];});});SAVED=JSON.stringify(sv);
+  return __pushCloud(scope);}
 const branchNames=()=>S.branches.map(b=>b.name).filter(Boolean);
 
 function unlock(){$('#gate').style.display='none';$('#app').style.display='flex';renderAll();applyMenuVisibility();applyButtonPerms();}
@@ -1114,7 +1129,7 @@ $('#logout').addEventListener('click',()=>{(window.__sb?window.__sb.auth.signOut
 function navOpen(v){var sd=document.querySelector('.side');if(!sd)return;sd.classList.toggle('open',v);$('#navOv').classList.toggle('on',v);}
 $('#navBtn')&&$('#navBtn').addEventListener('click',function(){navOpen(!document.querySelector('.side').classList.contains('open'));});
 $('#navOv')&&$('#navOv').addEventListener('click',function(){navOpen(false);});
-$$('#nav a').forEach(a=>a.addEventListener('click',()=>{navOpen(false);$$('#nav a').forEach(x=>x.classList.remove('active'));a.classList.add('active');
+$$('#nav a').forEach(a=>a.addEventListener('click',()=>{if(!a.classList.contains('active')&&!leaveOk(a.dataset.p))return;navOpen(false);$$('#nav a').forEach(x=>x.classList.remove('active'));a.classList.add('active');
   const p=a.dataset.p;$$('.panel').forEach(x=>x.classList.remove('active'));$('#panel-'+p).classList.add('active');$('#ptitle').textContent=a.textContent;
   if(p==='accounts')renderAccounts();
   if(p==='notify')renderNotify();
@@ -1142,7 +1157,8 @@ const CRUD_MAP=[
   {sel:'#subAdd',menu:'list',action:'create'},
   {sel:'#bkApply',menu:'list',action:'update'},
   {sel:'#bulkDel',menu:'list',action:'delete'},
-  {sel:'#seSave',menu:'list',action:function(){return EI===-1?'create':'update';}},
+  {sel:'#subSave',menu:'list',action:'delete'},
+  {sel:'#seSave',menu:'list',action:function(){return EI===-1?'create':SEDEL?'delete':'update';}},
   {sel:'#seDelete',menu:'list',action:'delete'},
   {sel:'#seReceipt',menu:'list',action:'update'},
   {sel:'#seConfirm',menu:'list',action:'update'},
@@ -1152,6 +1168,9 @@ const CRUD_MAP=[
   {sel:'[data-notifytg]',menu:'notify',action:'update'},
   {sel:'[data-paymenttg]',menu:'payment',action:'update'},
   {sel:'#savePaymentLinks',menu:'payment',action:'update'},
+  {sel:'#savePaymentToggles',menu:'payment',action:'update'},
+  {sel:'#saveNotify',menu:'notify',action:'update'},
+  {sel:'#acctDelSave',menu:'accounts',action:'delete'},
   {sel:'#bulkNotify',menu:'list',action:'update'},
   {sel:'#bnSend',menu:'list',action:'update'},
   {sel:'#schedAdd',menu:'schedule',action:'create'},
@@ -1309,7 +1328,8 @@ function renderSubs(){
     head='<th style="width:84px">구분</th><th style="width:84px">이름</th><th style="width:124px">연락처</th><th style="width:240px">내용</th><th style="width:240px">상세</th>';
     rowf=function(r,w){return '<td>'+(w==='apps'?'클래스':'단체·기업')+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(contentText(w,r))+'</td><td class="cdetail">'+esc(detailText(w,r))+'</td>';};
   }
-  var body=list.length?list.map(function(o){var r=o.row;return '<tr><td><input type="checkbox" class="subck" data-w="'+o.w+'" data-i="'+o.i+'"></td>'+rowf(r,o.w)+'<td class="mono">'+fmt(r.ts)+'</td><td>'+stBadge(r.status)+'</td><td><button class="btn-link" data-edit="'+o.w+'" data-i="'+o.i+'">상세</button></td><td'+(r.kakaoNotice===3||r.kakaoNotice===4?' style="color:#b3412e;font-weight:600"':'')+'>'+esc(KNLAB[r.kakaoNotice]||'-')+'</td><td class="cmemo">'+esc(r.memo||'')+'</td></tr>';}).join(''):'<tr><td colspan="20" class="empty">접수된 내역이 없습니다.</td></tr>';
+  var body=list.length?list.map(function(o){var r=o.row;return '<tr'+(DELQ[o.w+':'+r.id]?' class="del-pend"':'')+'><td><input type="checkbox" class="subck" data-w="'+o.w+'" data-i="'+o.i+'"></td>'+rowf(r,o.w)+'<td class="mono">'+fmt(r.ts)+'</td><td>'+stBadge(r.status)+'</td><td><button class="btn-link" data-edit="'+o.w+'" data-i="'+o.i+'">상세</button></td><td'+(r.kakaoNotice===3||r.kakaoNotice===4?' style="color:#b3412e;font-weight:600"':'')+'>'+esc(KNLAB[r.kakaoNotice]||'-')+'</td><td class="cmemo">'+esc(r.memo||'')+'</td></tr>';}).join(''):'<tr><td colspan="20" class="empty">접수된 내역이 없습니다.</td></tr>';
+  delSync();
   box.innerHTML='<table class="subs"><thead><tr><th style="width:36px"><input type="checkbox" id="subAll"></th>'+head+'<th style="width:100px">신청일시</th><th style="width:68px">상태</th><th style="width:56px">작업</th><th style="width:60px">카톡</th><th style="width:220px">메모</th></tr></thead><tbody>'+body+'</tbody></table>';
 }
 $$('#subTabs .subtab').forEach(function(t){t.addEventListener('click',function(){$$('#subTabs .subtab').forEach(function(x){x.classList.remove('active');});t.classList.add('active');SUBTAB=t.dataset.st;renderSubs();});});
@@ -1343,7 +1363,20 @@ $('#bkApply')&&$('#bkApply').addEventListener('click',function(){
   }).catch(function(e){toast('상태 변경 실패','failed');alert('서버에 반영되지 않았습니다: '+((e&&e.message)||e));})
     .then(refreshSubmissionsFromCloud);
 });
-$('#bulkDel')&&$('#bulkDel').addEventListener('click',function(){var picks=checkedPicks();if(!picks.length){alert('선택된 항목이 없습니다.');return;}if(!confirm(picks.length+'건 삭제할까요?'))return;var aid=[],gid=[];picks.forEach(function(p){var arr=p.w==='apps'?apps:group;var r=arr[p.i];if(r&&r.id)(p.w==='apps'?aid:gid).push(r.id);});if(window.__sb){if(aid.length)window.__sb.from('applications').delete().in('id',aid).select('id').then(function(r){var n=(r.data||[]).length;if(r.error||!n){console.warn(r.error);toast('삭제 실패','failed');alert('서버에 반영되지 않았습니다: '+((r.error&&r.error.message)||'로그인이 만료되었을 수 있습니다'));}else toast(n+'건을 삭제했습니다');});if(gid.length)window.__sb.from('inquiries').delete().in('id',gid).select('id').then(function(r){var n=(r.data||[]).length;if(r.error||!n){console.warn(r.error);toast('삭제 실패','failed');alert('서버에 반영되지 않았습니다: '+((r.error&&r.error.message)||'로그인이 만료되었을 수 있습니다'));}else toast(n+'건을 삭제했습니다');});}apps=apps.filter(function(a){return aid.indexOf(a.id)<0;});group=group.filter(function(g){return gid.indexOf(g.id)<0;});try{localStorage.setItem('uuhee_apps',JSON.stringify(apps));localStorage.setItem('uuhee_group',JSON.stringify(group));}catch(_){}renderSubs();renderOverview();});
+// 삭제는 표시만 한다. 저장을 눌러야 서버에서 지운다.
+var DELQ={};  // 'apps:12' → 1
+function delSync(){var live={};apps.forEach(function(r){live['apps:'+r.id]=1;});group.forEach(function(r){live['group:'+r.id]=1;});Object.keys(DELQ).forEach(function(k){if(!live[k])delete DELQ[k];});
+  var n=Object.keys(DELQ).length,s=$('#subSave'),u=$('#subUndo');if(s){s.style.display=n?'':'none';s.textContent='저장 ('+n+'건 삭제)';}if(u)u.style.display=n?'':'none';}
+$('#bulkDel')&&$('#bulkDel').addEventListener('click',function(){var picks=checkedPicks();if(!picks.length){alert('선택된 항목이 없습니다.');return;}
+  picks.forEach(function(p){var r=(p.w==='apps'?apps:group)[p.i];if(r&&r.id)DELQ[p.w+':'+r.id]=1;});renderSubs();toast('삭제 표시했습니다. 저장을 누르면 삭제됩니다');});
+$('#subUndo')&&$('#subUndo').addEventListener('click',function(){DELQ={};renderSubs();});
+$('#subSave')&&$('#subSave').addEventListener('click',function(){var keys=Object.keys(DELQ);if(!keys.length)return;
+  if(!confirm(keys.length+'건을 삭제합니다. 삭제하면 되돌릴 수 없습니다.'))return;
+  var ids={apps:[],group:[]};keys.forEach(function(k){var p=k.split(':');ids[p[0]].push(+p[1]);});var b=this;b.disabled=true;
+  var del=function(t,a){return a.length?window.__sb.from(t).delete().in('id',a).select('id').then(function(r){if(r.error)throw r.error;return (r.data||[]).length;}):Promise.resolve(0);};
+  Promise.all([del('applications',ids.apps),del('inquiries',ids.group)]).then(function(n){n=n[0]+n[1];DELQ={};
+    if(n<keys.length){toast('삭제 실패','failed');alert((keys.length-n)+'건은 삭제되지 않았습니다. 이미 지워졌거나 로그인이 만료되었을 수 있습니다.');}else toast(n+'건을 삭제했습니다');
+  }).catch(function(e){toast('삭제 실패','failed');alert('서버에 반영되지 않았습니다: '+((e&&e.message)||e));}).then(function(){b.disabled=false;return refreshSubmissionsFromCloud();});});
 $('#subRefresh')&&$('#subRefresh').addEventListener('click',function(){var b=this;b.disabled=true;b.textContent='불러오는 중';refreshAndTodo().then(function(){b.disabled=false;b.textContent='새로고침';toast('최신 내역을 불러왔습니다');});});
 $('#subAdd')&&$('#subAdd').addEventListener('click',function(){openSubEditNew(SUBTAB==='group'?'group':'apps');});
 $('#csvApps')&&$('#csvApps').addEventListener('click',function(){download('uuhee_class_apps.csv',toCSV([['지점','클래스','용량','날짜','시간','인원','이름','입금자명','연락처','이메일','남길 말','결제방법','결제금액','예약금','잔액','결제상태','잔액결제','최종결제','상태','메모','접수'],].concat(apps.map(function(a){return [a.branch,a.class,sizeLab(a.size),a.date,a.time,a.people,a.name,a.depositor,a.phone,a.email,a.msg,payMethodLab(a.payMethod),a.estimate,depositOf(a),balanceOf(a),payLab(payStatusOf(a)),payLab(a.balanceMethod),payLab(finalPayOf(a)),STLAB[a.status||1],a.memo,fmt(a.ts)];}))));});
@@ -1355,10 +1388,10 @@ function buildSeBody(w,r){var h=seField('상태','status',r.status||1,'st');
   if(w==='apps'){h+=seSel('지점','branchId',r.branchId,branchOpts());h+=seSel('클래스','classId',r.classId,classOpts());h+=seField('용량','size',r.size);h+=seField('날짜','date',r.date,'date');h+=seField('시간','time',r.time,'time');h+=seField('인원','people',r.people);h+=seSel('결제방법','payMethod',r.payMethod||'',Object.keys(PAYM_LAB).map(function(k){return [k,PAYM_LAB[k]];}));h+=seField('결제금액(총액)','estimate',r.estimate);h+=seField('예약금 (비우면 자동)','deposit',(r.deposit==null?'':r.deposit));h+=seSel('결제상태(예약 시)','payStatus',payStatusOf(r),PAY_ST);h+=seSel('잔액결제방법','balanceMethod',r.balanceMethod||'',BAL_ST);h+=seField('이름','name',r.name);h+=seField('입금자명 (비우면 이름과 동일)','depositor',r.depositor);h+=seField('연락처','phone',r.phone);h+=seField('이메일','email',r.email);h+=seField('남길 말','msg',r.msg,'ta');}
   else{h+=seField('유형','type',r.type);h+=seField('신청 용량','volume',r.volume);h+=seSel('지점','branchId',r.branchId,branchOpts());h+=seField('회사/단체','company',r.company);h+=seField('담당자','name',r.name);h+=seField('연락처','phone',r.phone);h+=seField('이메일','email',r.email);h+=seField('문의 내용','msg',r.msg,'ta');}
   h+=seField('메모','memo',r.memo,'ta');return h;}
-function openSubEdit(w,i){EW=w;EI=i;ENEW=null;var r=(w==='apps')?apps[i]:group[i];if(!r)return;$('#seBody').innerHTML=buildSeBody(w,r);SE0=seVals();$('#seTitle').textContent=(w==='apps'?'클래스 신청':'단체·기업 문의')+' 수정';$('#seDelete').style.display='';var st=S.site||{};$('#seReceipt').style.display=(w==='apps'&&st.notifyReceiptOn!==false)?'':'none';$('#seConfirm').style.display=(w==='apps'&&st.notifyConfirmOn!==false)?'':'none';$('#seInquiry').style.display=(w==='group'&&st.notifyInquiryOn!==false)?'':'none';$('#seGroupConfirm').style.display=(w==='group'&&st.notifyConfirmOn!==false)?'':'none';$('#subEdit').style.display='flex';}
-function openSubEditNew(w){EW=w;EI=-1;ENEW=w==='apps'?{status:2,people:'1',payMethod:'transfer'}:{status:1};  // 클래스 신청은 홈페이지와 같이 '대기'로 시작해야 입금 매칭·기한 초과가 동작한다
+function openSubEdit(w,i){seDelSet(false);EW=w;EI=i;ENEW=null;var r=(w==='apps')?apps[i]:group[i];if(!r)return;$('#seBody').innerHTML=buildSeBody(w,r);SE0=seVals();$('#seTitle').textContent=(w==='apps'?'클래스 신청':'단체·기업 문의')+' 수정';$('#seDelete').style.display='';var st=S.site||{};$('#seReceipt').style.display=(w==='apps'&&st.notifyReceiptOn!==false)?'':'none';$('#seConfirm').style.display=(w==='apps'&&st.notifyConfirmOn!==false)?'':'none';$('#seInquiry').style.display=(w==='group'&&st.notifyInquiryOn!==false)?'':'none';$('#seGroupConfirm').style.display=(w==='group'&&st.notifyConfirmOn!==false)?'':'none';$('#subEdit').style.display='flex';}
+function openSubEditNew(w){seDelSet(false);EW=w;EI=-1;ENEW=w==='apps'?{status:2,people:'1',payMethod:'transfer'}:{status:1};  // 클래스 신청은 홈페이지와 같이 '대기'로 시작해야 입금 매칭·기한 초과가 동작한다
   $('#seBody').innerHTML=buildSeBody(w,ENEW);$('#seTitle').textContent=(w==='apps'?'클래스 신청':'단체·기업 문의')+' 추가';$('#seDelete').style.display='none';$('#seReceipt').style.display='none';$('#seConfirm').style.display='none';$('#seInquiry').style.display='none';$('#seGroupConfirm').style.display='none';$('#subEdit').style.display='flex';}
-function closeSubEdit(){$('#subEdit').style.display='none';EW=null;EI=null;ENEW=null;}
+function closeSubEdit(){seDelSet(false);$('#subEdit').style.display='none';EW=null;EI=null;ENEW=null;}
 var SE0={};  // 상세 창을 열었을 때의 칸 값. 저장할 때 이것과 달라진 칸만 보낸다.
 function seVals(){var o={};$$('#seBody [data-fk]').forEach(function(el){var k=el.getAttribute('data-fk');o[k]=(k==='status')?(+el.value||1):el.value;});return o;}
 // 확정 카톡은 서버가 상태까지 바꾼다 — 열려 있는 창도 맞춰 둔다.
@@ -1369,7 +1402,7 @@ function payloadOf(w,r){
   var cid=(r.classId===''||r.classId==null?null:parseInt(r.classId,10));
   // branch/cls(이름)는 지우지 않고 id에서 다시 만들어 넣는다 — 카톡 템플릿·CSV가 쓰는 표시용 스냅샷.
   if(w==='apps')return {status:r.status,branch_id:bid,class_id:cid,branch:(branchNameById(bid)||r.branch),cls:(classNameById(cid)||r.class),size:r.size,sdate:r.date,stime:r.time,people:(r.people===''||r.people==null?null:parseInt(r.people,10)),name:r.name,depositor:(String(r.depositor||'').trim()||null),phone:r.phone,email:r.email,msg:r.msg,estimate:(r.estimate===''||r.estimate==null||isNaN(+r.estimate)?null:Number(r.estimate)),deposit:(r.deposit===''||r.deposit==null||isNaN(+r.deposit)?null:Number(r.deposit)),pay_method:(r.payMethod||null),pay_status:(r.payStatus||null),balance_method:(r.balanceMethod||null),memo:r.memo};return {status:r.status,itype:r.type,volume:r.volume,branch_id:bid,branch:(branchNameById(bid)||r.branch),company:r.company,name:r.name,phone:r.phone,email:r.email,msg:r.msg,memo:r.memo};}
-function saveSubEdit(){if(EW==null)return;var w=EW,tbl=(w==='apps')?'applications':'inquiries';
+function saveSubEdit(){if(EW==null)return;if(SEDEL)return delSaved();var w=EW,tbl=(w==='apps')?'applications':'inquiries';
   if(EI===-1){
     var nr=Object.assign(ENEW||{},seVals());
     if(w==='apps'){
@@ -1403,7 +1436,13 @@ function saveSubEdit(){if(EW==null)return;var w=EW,tbl=(w==='apps')?'application
     });
   }).catch(function(e){toast('저장 실패','failed');alert('저장 실패: '+((e&&e.message)||e));}).then(function(){btn.disabled=false;});
 }
-function delSubEdit(){if(EW==null||EI===-1)return;if(!confirm('이 건을 삭제할까요?'))return;var w=EW,arr=(w==='apps')?apps:group;var id=arr[EI]&&arr[EI].id,tbl=(w==='apps')?'applications':'inquiries';if(window.__sb&&id)window.__sb.from(tbl).delete().eq('id',id).select('id').then(function(r){if(r.error||!r.data||!r.data.length){console.warn(r.error);toast('삭제 실패','failed');}else toast('삭제되었습니다');});arr.splice(EI,1);localStorage.setItem(w==='apps'?'uuhee_apps':'uuhee_group',JSON.stringify(arr));renderSubs();renderOverview();closeSubEdit();}
+var SEDEL=false;  // 상세 창에서 삭제를 눌렀는지. 저장을 눌러야 지운다.
+function seDelSet(v){SEDEL=v;var b=$('#seDelete');if(b)b.textContent=v?'삭제 취소':'삭제';var n=$('#seDelNote');if(n)n.style.display=v?'':'none';}
+function delSubEdit(){if(EW==null||EI===-1)return;seDelSet(!SEDEL);}
+function delSaved(){var w=EW,r=(w==='apps')?apps[EI]:group[EI];if(!r||!r.id){closeSubEdit();return;}
+  if(!confirm('이 건을 삭제합니다. 삭제하면 되돌릴 수 없습니다.'))return;var b=$('#seSave');b.disabled=true;
+  window.__sb.from(w==='apps'?'applications':'inquiries').delete().eq('id',r.id).select('id').then(function(q){if(q.error)throw q.error;if(!q.data||!q.data.length)throw new Error('서버에 반영되지 않았습니다. 이미 지워졌거나 로그인이 만료되었을 수 있습니다.');
+    toast('삭제되었습니다');closeSubEdit();return refreshSubmissionsFromCloud();}).catch(function(e){toast('삭제 실패','failed');alert('삭제 실패: '+((e&&e.message)||e));}).then(function(){b.disabled=false;});}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-edit]');if(b){openSubEdit(b.getAttribute('data-edit'),+b.getAttribute('data-i'));}});
 $('#seClose')&&$('#seClose').addEventListener('click',closeSubEdit);
 $('#seSave')&&$('#seSave').addEventListener('click',saveSubEdit);
@@ -1413,10 +1452,10 @@ $('#subEdit')&&$('#subEdit').addEventListener('click',function(e){if(e.target.id
    결제/입금을 관리자가 수동으로 확인한 뒤 이 문구를 복사해 카카오톡으로 전달한다.
    확정 안내의 '복사 & 확정 처리'는 문구 복사와 동시에 해당 신청 건의 상태를 '확정'(3)으로 변경한다.
    접수 안내는 신청 건마다 이름·일정 등이 다르므로 {{토큰}}을 실제 값으로 채워서 보여준다. */
-var RECEIPT_TEMPLATE_TRANSFER="안녕하세요, 담금주 공방 유유히 #{지점명}점입니다.\n\n예약제 공방으로 운영되어 입금 확인 후 확정 처리를 도와드리고 있습니다.\n\n접수 및 입금 내역 확인 부탁드리겠습니다.\n\n[접수 내역]\n이름 : #{이름}\n연락처 : #{연락처}\n지점 : #{지점명}\n일자 : #{일자}\n시간 : #{시간}\n클래스 : #{클래스명}\n인원 : #{인원}인\n신청 내용 : #{신청내용}\n결제 금액 : #{결제금액}원\n결제 방법 : 계좌 선입금\n\n[입금 내역]\n입금자명 : #{입금자명}\n입금액 : #{입금액}원\n\n[계좌정보]\n예금주 : 윤재성\n은행 : NH농협은행\n계좌번호 : (카톡에는 실제 번호가 표시됩니다)\n\n[안내 및 유의사항]\n\n▫ 문의 순서가 아닌 수업료 입금 내역을 기준으로 예약을 확정해드리고 있습니다.\n\n▫ 입금자명과 입금액이 위 접수 내역과 같아야 확인 후 바로 예약이 확정됩니다. 다르게 입금하신 경우 매장(#{매장연락처})으로 연락 부탁드립니다.\n\n▫ 예약은 예약 접수 → 결제안내 → 결제확인 → 예약 확정 순으로 진행됩니다.\n\n▫ 문의 후 24시간 이내 미입금 시 기존 예약 문의는 자동 취소되는 점 양해 부탁드립니다.\n\n▫ 예약 확정 후 예약 변경 및 취소는 아래 환불 규정에 따라 처리됩니다.\n* 3일 전 취소 : 70% 환불\n* 2일 전 취소 : 50% 환불\n* 1일 전 및 당일 : 변경 및 취소 불가";
-var RECEIPT_TEMPLATE_ONSITE="안녕하세요, 담금주 공방 유유히 #{지점명}점입니다.\n\n예약제 공방으로 운영되어 예약금 입금 확인 후 확정 처리를 도와드리고 있습니다.\n\n수업 후 예약금을 제외한 차액만 결제하시거나, 전체 재결제 후 예약금 환불받는 방법 중 편하신 방법으로 진행을 도와드리겠습니다.\n\n접수 및 입금 내역 확인 부탁드리겠습니다.\n\n[접수 내역]\n이름 : #{이름}\n연락처 : #{연락처}\n지점 : #{지점명}\n일자 : #{일자}\n시간 : #{시간}\n클래스 : #{클래스명}\n인원 : #{인원}인\n신청 내용 : #{신청내용}\n총 결제 금액 : #{결제금액}원\n결제 방법 : 예약금 결제 후 현장 결제\n\n[예약금 입금 내역]\n입금자명 : #{입금자명}\n입금액(예약금) : #{입금액}원\n\n[계좌정보]\n예금주 : 윤재성\n은행 : NH농협은행\n계좌번호 : (카톡에는 실제 번호가 표시됩니다)\n\n[안내 및 유의사항]\n\n▫ 문의 순서가 아닌 수업료 입금 내역을 기준으로 예약을 확정해드리고 있습니다.\n\n▫ 입금자명과 입금액이 위 접수 내역과 같아야 확인 후 예약이 확정됩니다. 다르게 입금하신 경우 매장(#{매장연락처})으로 연락 부탁드립니다.\n\n▫ 예약은 예약 접수 → 결제안내 → 결제확인 → 예약 확정 순으로 진행됩니다.\n\n▫ 문의 후 24시간 이내 미입금 시 기존 예약 문의는 자동 취소되는 점 양해 부탁드립니다.\n\n▫ 예약 확정 후 예약 변경 및 취소는 아래 환불 규정에 따라 처리됩니다.\n* 3일 전 취소 : 70% 환불\n* 2일 전 취소 : 50% 환불\n* 1일 전 및 당일 : 변경 및 취소 불가";
+var RECEIPT_TEMPLATE_TRANSFER="안녕하세요, 담금주 공방 유유히 #{지점명}점입니다.\n\n예약제 공방으로 운영되어 입금 확인 후 확정 처리를 도와드리고 있습니다.\n\n접수 및 입금 내역 확인 부탁드리겠습니다.\n\n[접수 내역]\n이름 : #{이름}\n연락처 : #{연락처}\n지점 : #{지점명}\n일자 : #{일자}\n시간 : #{시간}\n클래스 : #{클래스명}\n인원 : #{인원}인\n신청 내용 : #{신청내용}\n결제 금액 : #{결제금액}원\n결제 방법 : 계좌 선입금\n\n[입금 내역]\n입금자명 : #{입금자명}\n입금액 : #{입금액}원\n\n[계좌정보]\n예금주 : 윤재성\n은행 : NH농협은행\n계좌번호 : #{계좌번호}\n\n[안내 및 유의사항]\n\n▫ 문의 순서가 아닌 수업료 입금 내역을 기준으로 예약을 확정해드리고 있습니다.\n\n▫ 입금자명과 입금액이 위 접수 내역과 같아야 확인 후 바로 예약이 확정됩니다. 다르게 입금하신 경우 매장(#{매장연락처})으로 연락 부탁드립니다.\n\n▫ 예약은 예약 접수 → 결제안내 → 결제확인 → 예약 확정 순으로 진행됩니다.\n\n▫ 문의 후 24시간 이내 미입금 시 기존 예약 문의는 자동 취소되는 점 양해 부탁드립니다.\n\n▫ 예약 확정 후 예약 변경 및 취소는 아래 환불 규정에 따라 처리됩니다.\n* 3일 전 취소 : 70% 환불\n* 2일 전 취소 : 50% 환불\n* 1일 전 및 당일 : 변경 및 취소 불가";
+var RECEIPT_TEMPLATE_ONSITE="안녕하세요, 담금주 공방 유유히 #{지점명}점입니다.\n\n예약제 공방으로 운영되어 예약금 입금 확인 후 확정 처리를 도와드리고 있습니다.\n\n수업 후 예약금을 제외한 차액만 결제하시거나, 전체 재결제 후 예약금 환불받는 방법 중 편하신 방법으로 진행을 도와드리겠습니다.\n\n접수 및 입금 내역 확인 부탁드리겠습니다.\n\n[접수 내역]\n이름 : #{이름}\n연락처 : #{연락처}\n지점 : #{지점명}\n일자 : #{일자}\n시간 : #{시간}\n클래스 : #{클래스명}\n인원 : #{인원}인\n신청 내용 : #{신청내용}\n총 결제 금액 : #{결제금액}원\n결제 방법 : 예약금 결제 후 현장 결제\n\n[예약금 입금 내역]\n입금자명 : #{입금자명}\n입금액(예약금) : #{입금액}원\n\n[계좌정보]\n예금주 : 윤재성\n은행 : NH농협은행\n계좌번호 : #{계좌번호}\n\n[안내 및 유의사항]\n\n▫ 문의 순서가 아닌 수업료 입금 내역을 기준으로 예약을 확정해드리고 있습니다.\n\n▫ 입금자명과 입금액이 위 접수 내역과 같아야 확인 후 예약이 확정됩니다. 다르게 입금하신 경우 매장(#{매장연락처})으로 연락 부탁드립니다.\n\n▫ 예약은 예약 접수 → 결제안내 → 결제확인 → 예약 확정 순으로 진행됩니다.\n\n▫ 문의 후 24시간 이내 미입금 시 기존 예약 문의는 자동 취소되는 점 양해 부탁드립니다.\n\n▫ 예약 확정 후 예약 변경 및 취소는 아래 환불 규정에 따라 처리됩니다.\n* 3일 전 취소 : 70% 환불\n* 2일 전 취소 : 50% 환불\n* 1일 전 및 당일 : 변경 및 취소 불가";
 var RECEIPT_TEMPLATE_SMARTSTORE="안녕하세요, 유유히입니다. \n예약제 공방으로 스토어 결제 후 확정처리 도와드리고 있습니다.\n\n[접수 내역]\n이름 : #{이름}\n연락처 : #{연락처}\n지점 : #{지점명}\n일자 : #{일자}\n시간 : #{시간}\n클래스 : #{클래스명}\n인원 : #{인원}인\n신청 내용 : #{신청내용}\n총 결제 금액 : #{결제금액}원\n결제 방법 : 스토어 결제\n\n[안내 & 유의사항]\n\n▫1인 1클래스로 진행되고 있어, 인원 수 대로 결제 부탁드립니다.\nex) 2인 예약시 총 2병 70,000원 결제 필요\n\n▫취소처리는 따로 요청주시지 않으시면 처리되지 않습니다. \n* 취소 관련 문의는 별도로 연락 주세요 :)  \n\n▫ 예약은 예약 접수 → 결제안내 → 결제확인 → 예약 확정 순으로 진행됩니다.\n\n▫ 문의 후 24시간 이내 미입금 시 기존 예약 문의는 자동 취소되는 점 양해 부탁드립니다.\n\n▫ 예약 확정 후 예약 변경 및 취소는 아래 환불 규정에 따라 처리됩니다.\n* 3일 전 취소 : 50% 환불\n* 2일 전 취소 : 70% 환불\n* 1일 전 및 당일 : 변경 및 취소 불가";
-var CONFIRM_MSG="예약 확정 되셨습니다:)\n\n**** 꼭 읽어주세요 ! ****\n\n<안내 & 주의사항>\n\n▫매 시간마다 정각 클래스를 운영하기 때문에 정각에 맞춰 입장부탁드립니다. \n\n▫예약제 특성상 당일변경이 불가하며, 예약시간 기준 20분 이상 미방문 시 수업진행 불가한점 양해부탁드립니다.\n\n▫방문 시 신분증을 꼭 지참해주세요.\n\n▫담금주 시음과정이 있어 차량보단 대중교통 이용을 추천드립니다.\n(주차 시 인근공영주차장을 이용해주세요.)\n\n▫️음식물 및 음료는 반입 어려우신점 미리 안내드립니다.\n\n▫예약일 기준 3일 이내 예약 취소시 환불규정에 따른 수수료가 발생될 수 있습니다. \n* 3일 전 취소 : 70% 환불\n* 2일 전 취소 : 50% 환불\n* 1일 전 및 당일 : 변경 및 취소 불가\n\n감사합니다.";
+var CONFIRM_MSG="예약 확정 되셨습니다:)\n\n**** 꼭 읽어주세요 ! ****\n\n<안내 & 주의사항>\n\n▫매 시간마다 정각 클래스를 운영하기 때문에 정각에 맞춰 입장부탁드립니다. \n\n▫예약제 특성상 당일변경이 불가하며, 예약시간 기준 20분 이상 미방문 시 수업진행 불가한점 양해부탁드립니다.\n\n▫방문 시 신분증을 꼭 지참해주세요.\n\n▫담금주 시음과정이 있어 차량보단 대중교통 이용을 추천드립니다.\n(주차 시 인근공영주차장을 이용해주세요.)\n\n▫음식물 및 음료는 반입 어려우신점 미리 안내드립니다.\n\n▫예약일 기준 3일 이내 예약 취소시 환불규정에 따른 수수료가 발생될 수 있습니다. \n* 3일 전 취소 : 70% 환불\n* 2일 전 취소 : 50% 환불\n* 1일 전 및 당일 : 변경 및 취소 불가\n\n감사합니다.";
 var INQUIRY_TEMPLATE="안녕하세요, 유유히 입니다 :)\n문의해 주신 내용은 담당 부서로 전달 완료되었습니다.\n\n확인 후 담당자가 최대한 빠르게 연락드릴 예정입니다.\n조금만 기다려 주시면 빠르게 안내 도와드리겠습니다.\n감사합니다.\n\n[접수 내역]\n회사/단체명 : #{회사단체명}\n담당자명 : #{담당자명}\n연락처 : #{연락처}\n지점 : #{지점명}\n인원 : #{인원}\n문의내용 : #{문의내용}";
 function qtyText(qty){if(!qty)return '-';var parts=[];Object.keys(qty).forEach(function(k){var v=qty[k];if(v)parts.push(k+' × '+v+'병');});return parts.length?parts.join(', '):'-';}
 function receiptTemplateFor(payMethod){
@@ -1426,7 +1465,9 @@ function receiptTemplateFor(payMethod){
   if(pm==='onsite'||/현장/.test(pm))return RECEIPT_TEMPLATE_ONSITE;
   return RECEIPT_TEMPLATE_TRANSFER;
 }
-function fillReceiptTemplate(tpl,r){
+// 계좌번호는 솔라피 템플릿에 적혀 있다. 공개 저장소에 두지 않으려고 결제수단의 계좌(같은 번호)로 채워 보여 준다.
+function acctFill(t){return t.replace(/#\{계좌번호\}/g,((S.pay||{}).account||'').trim()||'(결제수단에 계좌를 입력해 주세요)');}
+function fillReceiptTemplate(tpl,r){tpl=acctFill(tpl);
   var amt=(r.estimate==null||r.estimate==='')?0:Math.round(Number(r.estimate))||0;
   return tpl
     .replace(/#{지점명}/g,String(r.branch||'-').replace(/^유유히\s*/,''))
@@ -1491,7 +1532,7 @@ function openMsgModal(mode){
     var tplLabel={previewReceiptTransfer:'계좌이체',previewReceiptOnsite:'현장결제',previewReceiptSmartstore:'스마트스토어'}[mode];
     var tpl={previewReceiptTransfer:RECEIPT_TEMPLATE_TRANSFER,previewReceiptOnsite:RECEIPT_TEMPLATE_ONSITE,previewReceiptSmartstore:RECEIPT_TEMPLATE_SMARTSTORE}[mode];
     $('#msgTitle').textContent='접수 시 안내 문구 — '+tplLabel+' (미리보기)';
-    $('#msgText').value=tpl;
+    $('#msgText').value=acctFill(tpl);
     $('#msgNote').textContent='실제 발송 시 #{ } 로 표시된 부분이 신청자 정보로 채워집니다. 이 화면에서는 수정할 수 없습니다 — 문구 변경은 솔라피에서 새 템플릿 승인 후 진행해 주세요.';
     $('#msgPrimary').style.display='none';
   }else if(mode==='previewConfirm'){
@@ -1526,9 +1567,9 @@ document.addEventListener('click',function(e){
   var map={receipt:'notifyReceiptOn',confirm:'notifyConfirmOn',inquiry:'notifyInquiryOn'};
   var k=map[b.getAttribute('data-notifytg')];if(!k)return;
   S.site[k]=!(S.site[k]!==false);
-  try{flash($('#notifyTogglesSaved'),save('site'));}catch(_){}
   renderNotify();
 });
+$('#saveNotify')&&$('#saveNotify').addEventListener('click',function(){try{flash($('#notifyTogglesSaved'),save('site'));}catch(_){alert('저장 실패');}});
 /* ---------- 결제수단 관리(활성화 토글 + 지점별 결제 링크) ---------- */
 function renderPaymentToggles(){
   var box=$('#paymentTogglesForm');if(!box)return;
@@ -1549,9 +1590,9 @@ document.addEventListener('click',function(e){
   var k=map[b.getAttribute('data-paymenttg')];if(!k)return;
   var br=S.branches[i];
   br[k]=!(br[k]!==false);
-  try{flash($('#paymentTogglesSaved'),save('branches'));}catch(_){}
   renderPaymentToggles();
 });
+$('#savePaymentToggles')&&$('#savePaymentToggles').addEventListener('click',function(){try{flash($('#paymentTogglesSaved'),save('branches'));}catch(_){alert('저장 실패');}});
 function renderPaymentLinks(){
   var box=$('#paymentLinksForm');if(!box)return;
   var branches=S.branches||[];
@@ -2013,8 +2054,11 @@ function renderCal(){
     c+='<div class="d '+(ds===schedDate?'sel':'')+pc+tc+'" data-d="'+ds+'"><div class="n">'+dd+'</div>'+tag+'</div>';}
   cal.innerHTML=c;
 }
-function selectSchedDate(ds){schedDate=ds;var key=schedBranchId+'|'+ds;
-  schedRows=(S.schedule&&S.schedule[key])?S.schedule[key].map(function(r){return Object.assign({},r);}):[];
+var SPEND={},SORIG='[]';  // 이 날짜에서 저장 전인 것: hol(휴무로 바꿀지), clear(개별설정 해제)
+function schedDirty(){return !!schedDate&&(SPEND.hol!=null||!!SPEND.clear||JSON.stringify(schedRows)!==SORIG);}
+function schedLeaveOk(){return !schedDirty()||confirm(schedDate+' 의 변경을 저장하지 않았습니다. 저장하지 않고 넘어갈까요?');}
+function selectSchedDate(ds){schedDate=ds;var key=schedBranchId+'|'+ds;SPEND={};
+  schedRows=(S.schedule&&S.schedule[key])?S.schedule[key].map(function(r){return Object.assign({},r);}):[];SORIG=JSON.stringify(schedRows);
   renderCal();renderSchedEditor();}
 // 취소(5)·환불완료(7)·초과(9)는 서버 정원 트리거에서도 빼므로 여기서도 뺀다 — 안 그러면 취소된 건이 정원을 계속 잡아먹는 것처럼 보인다.
 function liveApp(a){return [5,7,9].indexOf(+(a.status||1))<0;}
@@ -2024,10 +2068,11 @@ function appsSummaryForDate(ds){var bid=schedBranchId;var count=0,people=0;(type
 function renderSchedEditor(){
   var ed=$('#schedEditor');if(!ed)return;
   if(!schedDate){ed.innerHTML='<div class="empty">왼쪽 달력에서 날짜를 선택해 주세요.</div>';return;}
-  var key=schedBranchId+'|'+schedDate,hol=(S.holidays||[]).indexOf(key)>-1,opts=classOptions();
+  var key=schedBranchId+'|'+schedDate,hol=SPEND.hol!=null?SPEND.hol:(S.holidays||[]).indexOf(key)>-1,opts=classOptions();
   var bookedFor=bookedForDay;
   ed.innerHTML='<div style="font-size:14px;font-weight:600;margin-bottom:4px">'+esc(schedBranch)+' · '+schedDate+'</div>'
     +'<div class="desc">'+(hol?'휴무일로 지정된 날짜입니다.':'이 날짜의 클래스·시간·정원을 설정하세요.')+'</div>'
+    +(schedDirty()?'<div class="del-note">'+(SPEND.hol===true?'휴무일로 지정합니다. ':SPEND.hol===false?'휴무를 해제합니다. ':'')+(SPEND.clear?'개별설정을 해제합니다. ':'')+'‘이 날짜 저장’을 눌러야 반영됩니다.</div>':'')
     +'<table><thead><tr><th>클래스</th><th>시간</th><th>정원</th><th>신청</th><th></th></tr></thead><tbody>'
     +(schedRows.length?schedRows.map(function(r,i){var bk=bookedFor(r.classId,r.time);var dis=bk>0?' disabled':'';return '<tr><td><select data-sc="classId" data-i="'+i+'"'+dis+'><option value="">-</option>'+opts.map(function(o){return '<option value="'+esc(o.value)+'" '+(String(o.value)===String(r.classId)?'selected':'')+'>'+esc(o.label)+'</option>';}).join('')+'</select></td>'
       +'<td><input type="time" data-sc="time" data-i="'+i+'" value="'+esc(r.time||'')+'"'+dis+'></td>'
@@ -2073,16 +2118,16 @@ function renderPasteBar(){
 var schedWired=false;
 function buildSchedule(){
   if(schedWired)return;var p=$('#panel-schedule');if(!p)return;schedWired=true;
-  $('#schedBranch').addEventListener('change',function(e){schedBranchId=e.target.value;schedBranch=branchNameById(schedBranchId);schedDate='';$$('#schedMonthBar [data-rest]').forEach(function(c){c.checked=false;});renderCal();renderSchedEditor();});  // 쉬는 요일은 지점마다 다르다
+  $('#schedBranch').addEventListener('change',function(e){if(!schedLeaveOk()){e.target.value=schedBranchId;return;}SPEND={};schedRows=[];SORIG='[]';schedBranchId=e.target.value;schedBranch=branchNameById(schedBranchId);schedDate='';$$('#schedMonthBar [data-rest]').forEach(function(c){c.checked=false;});renderCal();renderSchedEditor();});  // 쉬는 요일은 지점마다 다르다
   $('#schedPrev').addEventListener('click',function(){schedMonth=new Date(schedMonth.getFullYear(),schedMonth.getMonth()-1,1);renderCal();});
   $('#schedNext').addEventListener('click',function(){schedMonth=new Date(schedMonth.getFullYear(),schedMonth.getMonth()+1,1);renderCal();});
-  $('#schedToday').addEventListener('click',function(){var t=new Date();schedMonth=new Date(t.getFullYear(),t.getMonth(),1);if(pasteMode){var dst=ymd(t);var ixt=selDates.indexOf(dst);if(ixt>-1)selDates.splice(ixt,1);else selDates.push(dst);renderCal();renderPasteBar();}else selectSchedDate(ymd(t));});
+  $('#schedToday').addEventListener('click',function(){var t=new Date();schedMonth=new Date(t.getFullYear(),t.getMonth(),1);if(pasteMode){var dst=ymd(t);var ixt=selDates.indexOf(dst);if(ixt>-1)selDates.splice(ixt,1);else selDates.push(dst);renderCal();renderPasteBar();}else{if(ymd(t)!==schedDate&&!schedLeaveOk())return;selectSchedDate(ymd(t));}});
   p.addEventListener('click',function(e){
-    var day=e.target.closest('.d[data-d]');if(day){if(pasteMode){if(didDrag){didDrag=false;return;}var ds0=day.dataset.d;var ix0=selDates.indexOf(ds0);if(ix0>-1)selDates.splice(ix0,1);else selDates.push(ds0);renderCal();renderPasteBar();}else selectSchedDate(day.dataset.d);return;}
+    var day=e.target.closest('.d[data-d]');if(day){if(pasteMode){if(didDrag){didDrag=false;return;}var ds0=day.dataset.d;var ix0=selDates.indexOf(ds0);if(ix0>-1)selDates.splice(ix0,1);else selDates.push(ds0);renderCal();renderPasteBar();}else{if(day.dataset.d!==schedDate&&!schedLeaveOk())return;selectSchedDate(day.dataset.d);}return;}
     if(e.target.id==='schedCopy'){schedClip=(schedRows||[]).map(function(r){return Object.assign({},r);});pasteMode=true;selDates=[];renderCal();renderPasteBar();return;}
     if(e.target.id==='schedMonth'){openMonth();return;}
     if(e.target.id==='schedPasteCancel'){pasteMode=false;selDates=[];dragging=false;renderCal();renderPasteBar();return;}
-    if(e.target.id==='schedPaste'){if(!schedClip){pasteMode=false;renderPasteBar();return;}var targets=selDates.length?selDates.slice():(schedDate?[schedDate]:[]);if(!targets.length){alert('붙여넣을 날짜를 선택하세요.');return;}if(!S.schedule)S.schedule={};
+    if(e.target.id==='schedPaste'){if(!schedClip){pasteMode=false;renderPasteBar();return;}var targets=selDates.length?selDates.slice():(schedDate?[schedDate]:[]);if(!targets.length){alert('붙여넣을 날짜를 선택하세요.');return;}if(!confirm(targets.length+'개 날짜에 붙여넣고 저장합니다.'))return;if(!S.schedule)S.schedule={};
       var pasteJobs=[];
       targets.forEach(function(ds){var rowsCopy=schedClip.map(function(r){return Object.assign({},r);});S.schedule[schedBranchId+'|'+ds]=rowsCopy;var hk=schedBranchId+'|'+ds,hi=(S.holidays||[]).indexOf(hk);var wasHoliday=hi>-1;if(wasHoliday)S.holidays.splice(hi,1);pasteJobs.push({ds:ds,rows:rowsCopy,wasHoliday:wasHoliday});});
       try{localStorage.setItem('uuhee_admin_settings',JSON.stringify(S));}catch(_){}
@@ -2098,40 +2143,24 @@ function buildSchedule(){
     if(e.target.id==='schedAdd'){schedRows.push({classId:(S.classes[0]&&S.classes[0].id)||'',time:'',cap:''});renderSchedEditor();return;}
     if(e.target.id==='schedDefault'){var anyB=schedRows.some(function(r){return bookedForDay(r.classId,r.time)>0;});if(anyB&&!confirm('이 날짜에 접수된 신청이 있습니다. 기본값으로 덮어쓸까요?'))return;schedRows=defSlots(schedBranchId);renderSchedEditor();return;}
     if(e.target.id==='schedSave'){
-      if(!S.schedule)S.schedule={};
-      var rowsCopy=schedRows.map(function(r){return Object.assign({},r);});
-      S.schedule[schedBranchId+'|'+schedDate]=rowsCopy;
-      try{localStorage.setItem('uuhee_admin_settings',JSON.stringify(S));}catch(_){}
-      renderCal();
-      if(window.__cloud&&window.__cloud.saveScheduleDate){
-        if(window.__busy)window.__busy('일정 저장 중...',schedDate);
-        window.__cloud.saveScheduleDate(schedBranchId,schedDate,rowsCopy)
-          .then(function(){if(window.__busyDone)window.__busyDone();toast('저장되었습니다');})
-          .catch(function(err){if(window.__busyDone)window.__busyDone();toast('저장 실패','failed');alert('서버 저장 실패: '+((err&&err.message)||err));});}
-      else toast('저장되었습니다');
-      return;}
-    if(e.target.id==='schedHol'){var k=schedBranchId+'|'+schedDate;if(!S.holidays)S.holidays=[];var ix=S.holidays.indexOf(k);
-      if(ix>-1){
-        S.holidays.splice(ix,1);
+      var k=schedBranchId+'|'+schedDate,bid=schedBranchId,ds=schedDate,jobs=[];if(!S.schedule)S.schedule={};if(!S.holidays)S.holidays=[];
+      var rowsCopy=schedRows.map(function(r){return Object.assign({},r);}),hp=SPEND.hol,clr=SPEND.clear;
+      var cloud=window.__cloud&&window.__cloud.saveScheduleDate;
+      if(hp!=null&&cloud)jobs.push(window.__cloud.saveHolidayToggle(bid,ds,hp));
+      if(cloud)jobs.push(window.__cloud.saveScheduleDate(bid,ds,clr?[]:rowsCopy));
+      if(window.__busy)window.__busy('일정 저장 중...',ds);
+      Promise.all(jobs).then(function(){if(window.__busyDone)window.__busyDone();
+        var hi=S.holidays.indexOf(k);if(hp===true&&hi<0)S.holidays.push(k);if(hp===false&&hi>-1)S.holidays.splice(hi,1);
+        if(clr)delete S.schedule[k];else S.schedule[k]=rowsCopy;
         try{localStorage.setItem('uuhee_admin_settings',JSON.stringify(S));}catch(_){}
-        renderCal();renderSchedEditor();
-        if(window.__cloud&&window.__cloud.saveHolidayToggle)window.__cloud.saveHolidayToggle(schedBranchId,schedDate,false).then(function(){toast('휴무일을 해제했습니다');}).catch(function(err){toast('저장 실패','failed');alert('서버 저장 실패: '+((err&&err.message)||err));});
-        return;
-      } // 휴무 해제는 바로 처리
-      var sum=appsSummaryForDate(schedDate);
-      if(sum.count>0&&!confirm(schedDate+'는 신청데이터가 '+sum.count+'건('+sum.people+'명) 있습니다. 휴무일로 지정하시겠습니까?'))return;
-      S.holidays.push(k);
-      try{localStorage.setItem('uuhee_admin_settings',JSON.stringify(S));}catch(_){}
-      renderCal();renderSchedEditor();
-      if(window.__cloud&&window.__cloud.saveHolidayToggle)window.__cloud.saveHolidayToggle(schedBranchId,schedDate,true).then(function(){toast('휴무일로 지정했습니다');}).catch(function(err){toast('저장 실패','failed');alert('서버 저장 실패: '+((err&&err.message)||err));});
+        if(schedBranchId===bid&&schedDate===ds)selectSchedDate(ds);else renderCal();toast('저장되었습니다');})
+        .catch(function(err){if(window.__busyDone)window.__busyDone();toast('저장 실패','failed');alert('서버 저장 실패: '+((err&&err.message)||err));});
       return;}
+    if(e.target.id==='schedHol'){var k=schedBranchId+'|'+schedDate,now=(S.holidays||[]).indexOf(k)>-1,cur=SPEND.hol!=null?SPEND.hol:now;
+      if(!cur){var sum=appsSummaryForDate(schedDate);if(sum.count>0&&!confirm(schedDate+'는 신청데이터가 '+sum.count+'건('+sum.people+'명) 있습니다. 휴무일로 지정하시겠습니까?'))return;}
+      SPEND.hol=(!cur===now)?null:!cur;renderSchedEditor();return;}
     if(e.target.id==='schedClear'){var anyB2=schedRows.some(function(r){return bookedForDay(r.classId,r.time)>0;});if(anyB2&&!confirm('이 날짜에 접수된 신청이 있습니다. 개별설정을 해제할까요?'))return;
-      var k2=schedBranchId+'|'+schedDate;if(S.schedule)delete S.schedule[k2];
-      schedRows=defSlots(schedBranchId);
-      try{localStorage.setItem('uuhee_admin_settings',JSON.stringify(S));}catch(_){}
-      renderCal();renderSchedEditor();
-      if(window.__cloud&&window.__cloud.saveScheduleDate)window.__cloud.saveScheduleDate(schedBranchId,schedDate,[]).then(function(){toast('이 날짜의 설정을 비웠습니다');}).catch(function(err){toast('저장 실패','failed');alert('서버 저장 실패: '+((err&&err.message)||err));});
-      return;}
+      SPEND.clear=true;schedRows=defSlots(schedBranchId);renderSchedEditor();return;}
   });
   p.addEventListener('input',function(e){var t=e.target;if(t.dataset.sc!=null)schedRows[+t.dataset.i][t.dataset.sc]=t.value;});
   // 클릭 = 그 날짜를 선택/해제 토글. 드래그 = 시작 날짜~지금 가리키는 날짜 사이의 모든 날짜를
@@ -2211,6 +2240,7 @@ function collectPermsFromEditor(prefix){
   });
   return perms;
 }
+var ACCTDEL={};  // 삭제 표시한 계정. 저장을 눌러야 지운다.
 function renderAcctList(){
   var box=$('#acctList');if(!box)return;
   var html='';
@@ -2219,11 +2249,12 @@ function renderAcctList(){
     html='<table><thead><tr><th>이메일</th><th>이름</th><th>구분</th><th>권한</th><th></th></tr></thead><tbody>';
     ACCTS.forEach(function(a){
       var isSelf=a.email===LOGIN_EMAIL;
-      html+='<tr><td>'+esc(a.email)+'</td><td>'+esc(a.label||'')+'</td><td>'+(a.is_master?'<b>마스터</b>':'일반')+'</td>'
+      html+='<tr'+(ACCTDEL[a.email]?' class="del-pend"':'')+'><td>'+esc(a.email)+'</td><td>'+esc(a.label||'')+'</td><td>'+(a.is_master?'<b>마스터</b>':'일반')+'</td>'
         +'<td>'+(a.is_master?'전체 권한':esc(permsSummary(a.perms)))+'</td>'
-        +'<td><button class="btn ghost btn-sm" data-aedit="'+esc(a.email)+'">수정</button> <button class="btn ghost btn-sm" data-adel="'+esc(a.email)+'"'+((isSelf||a.is_master)?' disabled title="'+(isSelf?'본인 계정은 삭제할 수 없습니다':'마스터 계정은 삭제할 수 없습니다')+'"':'')+'>삭제</button></td></tr>';
+        +'<td><button class="btn ghost btn-sm" data-aedit="'+esc(a.email)+'">수정</button> <button class="btn ghost btn-sm" data-adel="'+esc(a.email)+'"'+((isSelf||a.is_master)?' disabled title="'+(isSelf?'본인 계정은 삭제할 수 없습니다':'마스터 계정은 삭제할 수 없습니다')+'"':'')+'>'+(ACCTDEL[a.email]?'삭제 취소':'삭제')+'</button></td></tr>';
     });
     html+='</tbody></table>';
+    var nd=Object.keys(ACCTDEL).length;if(nd)html+='<div class="row-tools" style="margin-top:10px"><span class="del-note" style="margin:0;flex:1">'+nd+'개 계정에 삭제 표시를 했습니다. 저장을 눌러야 삭제됩니다.</span><button class="btn gold" id="acctDelSave">저장 ('+nd+'개 계정 삭제)</button></div>';
   }
   if(EDIT_ACCT_EMAIL){
     var acc=ACCTS.filter(function(a){return a.email===EDIT_ACCT_EMAIL;})[0];
@@ -2252,13 +2283,12 @@ function wireAccounts(){
   $('#acctList').addEventListener('click',function(e){
     var t=e.target;
     if(t.dataset.aedit!=null){EDIT_ACCT_EMAIL=t.dataset.aedit;renderAcctList();return;}
-    if(t.dataset.adel!=null){
-      var email=t.dataset.adel;
-      if(!confirm(email+' 계정을 삭제할까요?'))return;
-      t.disabled=true;
-      callAdminAccounts({action:'remove',email:email}).then(function(){toast('계정을 삭제했습니다');renderAccounts();}).catch(function(err){alert('삭제 실패: '+(err.message||err));t.disabled=false;});
-      return;
-    }
+    if(t.dataset.adel!=null){var em=t.dataset.adel;if(ACCTDEL[em])delete ACCTDEL[em];else ACCTDEL[em]=1;renderAcctList();return;}
+    if(t.id==='acctDelSave'){var list=Object.keys(ACCTDEL);if(!list.length)return;
+      if(!confirm(list.join('\n')+'\n\n이 계정을 삭제합니다. 삭제하면 되돌릴 수 없습니다.'))return;t.disabled=true;
+      list.reduce(function(p,em){return p.then(function(){return callAdminAccounts({action:'remove',email:em}).then(function(){delete ACCTDEL[em];});});},Promise.resolve())
+        .then(function(){toast('계정을 삭제했습니다');},function(err){alert('삭제 실패: '+(err.message||err));}).then(function(){renderAccounts();});
+      return;}
     if(t.id==='aeCancel'){EDIT_ACCT_EMAIL=null;renderAcctList();return;}
     if(t.id==='aeSave'){
       var acc=ACCTS.filter(function(a){return a.email===EDIT_ACCT_EMAIL;})[0];if(!acc)return;
