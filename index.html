@@ -433,6 +433,8 @@ html[lang="en"] .opt-list.collapsed .opt.sel::after{content:"Change"}
 .doc-body h4{margin:20px 0 4px;font-size:15px;font-weight:600;color:var(--ink)}.doc-body h4:first-child{margin-top:0}
 .doc-body p{margin:0 0 8px}.doc-body ul{margin:0 0 8px;padding-left:18px}
 .doc-body table{width:100%;border-collapse:collapse;margin:8px 0}.doc-body th,.doc-body td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.doc-body th{font-weight:600;color:var(--ink)}
+.doc-body td:first-child{overflow-wrap:anywhere}.doc-body tr>:not(:last-child){padding-right:12px}
+@media(max-width:600px){.doc-body table{font-size:12.5px}}
 #doneBox{margin:18px auto 0;max-width:420px;text-align:left}
 .cp{margin-left:8px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:12px;color:var(--ink);cursor:pointer}
 .mfield input:disabled{background:rgba(255,255,255,.5);color:var(--ink-soft);-webkit-text-fill-color:var(--ink-soft);opacity:1}
@@ -1116,7 +1118,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     sendKakaoInquiryReceipt:function(inqId){return sb.functions.invoke('send-kakao',{body:{kind:'inquiry-receipt',id:inqId}});},
     // 신청 접수 직후 카카오 알림톡 발송(결제수단별 템플릿은 서버에서 자동 선택). 실패해도 신청 자체는
     // 이미 저장된 상태이므로 화면 흐름을 막지 않고 콘솔에만 남긴다(호출부에서 catch로 처리).
-    sendKakaoReceipt:function(appId){return sb.functions.invoke('send-kakao',{body:{kind:'app-receipt',id:appId}});},
+    sendKakaoReceipt:function(appId){return sb.functions.invoke('send-kakao',{body:{kind:'app-receipt',id:appId,lang:document.documentElement.lang==='en'?'en':'ko'}});},  // 메일 언어
     // 시간대별 예약 인원. 익명 사용자는 RLS 때문에 applications를 직접 조회할 수 없어서,
     // 개인정보 없이 '시간: 인원'만 돌려주는 RPC로 받는다(취소·환불완료는 정원 트리거와 동일하게 제외).
     bookedCounts:function(branchId,classId,sdate){return sb.rpc('uuhee_booked',{p_branch_id:N(branchId),p_class_id:N(classId),p_sdate:s(sdate)}).then(function(r){if(r.error){console.warn(r.error);return null;}var m={};(r.data||[]).forEach(function(x){m[x.stime]=parseInt(x.booked,10)||0;});return m;});}
@@ -1769,29 +1771,27 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
         +sec('1. 처리 목적과 항목',['클래스 예약: 이름, 연락처, 입금자명, 예약 내용, 이메일(선택), 남길 말(선택)','단체·기업 문의: 회사·단체명, 담당자명, 연락처, 문의 내용, 이메일(선택)','입금 확인과 환불: 입금자명, 입금 금액, 입금 일시, 입금 은행'])
         +sec('2. 보유 기간','목적을 이룰 때까지 보관한 뒤 지체 없이 파기합니다. 다만 전자상거래법에 따라 아래 기록은 정해진 기간 동안 보관합니다.')+ul(KEEP.ko)
         +sec('3. 제3자 제공','고객의 동의가 있거나 법률에 따른 경우가 아니면 개인정보를 다른 곳에 제공하지 않습니다.')
-        +sec('4. 처리 위탁과 국외 이전','예약을 처리하기 위해 아래 업체의 서비스를 이용합니다. 국외 업체에는 신청하시는 시점에 암호화된 통신으로 전달되며, 보유 기간은 2번과 같습니다.')
-        +tbl([['업체','맡기는 일','국가'],['솔라피','카카오톡 알림톡, 문자 발송','한국'],['Supabase','예약·문의·입금 정보 보관','일본(서버), 미국'],['Google','이메일 발송, 입금 알림 수신','미국'],['GitHub','입금 확인 처리, 백업(5일 보관)','미국']])
-        +'<p>국외 이전을 원하지 않으시면 홈페이지로 신청하지 않고 매장에 직접 문의하실 수 있습니다.</p>'
+        +sec('4. 처리 위탁과 국외 이전','예약을 처리하기 위해 아래 업체에 업무를 맡깁니다. 이 중 국외 업체에는 고객과의 계약을 이행하기 위해 개인정보를 보관하도록 맡기며(개인정보 보호법 제28조의8 제1항 제3호), 신청하시는 때에 암호화된 인터넷 통신으로 전송됩니다. 업체는 맡긴 일에만 개인정보를 쓰고, 보유 기간은 2번과 같습니다.')
+        +tbl([['업체(연락처)','맡기는 일','이전 항목','국가'],['솔라피 (solapi.com)','카카오톡 알림톡 발송','이름, 연락처, 예약 내용','한국'],['Supabase (privacy@supabase.com)','예약·문의·입금 정보 보관','예약·문의 정보 전체, 입금자명·금액','일본(서버), 미국'],['Google LLC (support.google.com/policies)','이메일 발송, 입금 알림 수신','이름, 이메일, 예약 내용, 입금자명·금액','미국'],['GitHub, Inc. (privacy@github.com)','입금 확인 처리, 백업(5일 보관)','예약·문의 정보 전체, 입금자명·금액','미국']])
+        +'<p>국외 이전을 원하지 않으시면 홈페이지로 신청하지 않고 매장에 직접 문의하실 수 있습니다. 이 경우 국외로 이전되지 않으며, 홈페이지 예약은 이용하실 수 없습니다.</p>'
         +sec('5. 파기 방법','전자 파일은 복구할 수 없는 방법으로 삭제합니다.')
         +sec('6. 고객의 권리','언제든지 개인정보의 열람, 정정, 삭제, 처리 정지를 요청하고 동의를 철회하실 수 있습니다. 아래 연락처로 요청하시면 지체 없이 처리합니다.')
         +sec('7. 안전성 확보 조치','예약 정보는 로그인한 관리자만 볼 수 있으며, 모든 통신은 암호화됩니다.')
         +sec('8. 쿠키와 자동 수집','광고나 방문 분석을 위한 쿠키를 쓰지 않습니다. 화면을 빨리 띄우기 위해 언어 설정과 홈페이지 내용을 고객의 브라우저에 저장하며, 브라우저 설정에서 지우실 수 있습니다.')
         +sec('9. 개인정보 보호책임자',[(l.privacy||l.ceo)?'책임자: '+E(l.privacy||l.ceo):'',l.email?'이메일: '+E(l.email):''].filter(Boolean).concat(phones()))
-        +sec('10. 권익 침해 구제',['개인정보침해신고센터 118 (privacy.kisa.or.kr)','개인정보분쟁조정위원회 1833-6972 (www.kopico.go.kr)','대검찰청 1301, 경찰청 182'])
         +'<p>시행일: 2026년 12월 19일</p>';},
       en:()=>{const l=S().legal||{},co=E(l.company||'UUHEE');return '<p>'+co+' (“UUHEE”) protects your personal information under the Korean Personal Information Protection Act and handles it as follows.</p>'
         +sec('1. Purpose and items',['Class bookings: name, phone number, payer name, booking details, email (optional), note (optional)','Group and corporate inquiries: company or group name, contact name, phone number, message, email (optional)','Payment checks and refunds: payer name, amount, time and bank of the transfer'])
         +sec('2. Retention','We delete your information without delay once the purpose is fulfilled. Under the Korean E-Commerce Act, the records below are kept for a set period.')+ul(KEEP.en)
         +sec('3. Sharing with third parties','We do not share your information with others unless you agree or the law requires it.')
-        +sec('4. Service providers and overseas transfer','We use the providers below to handle bookings. Information goes to overseas providers over encrypted connections when you submit a booking, and is kept for the periods in section 2.')
-        +tbl([['Provider','What it does','Country'],['Solapi','Sends KakaoTalk and text messages','Korea'],['Supabase','Stores bookings, inquiries and deposits','Japan (server), USA'],['Google','Sends email, receives deposit notices','USA'],['GitHub','Checks deposits, backups (kept 5 days)','USA']])
-        +'<p>If you do not want your information sent overseas, you can contact a branch directly instead of booking on this site.</p>'
+        +sec('4. Service providers and overseas transfer','We use the providers below to handle bookings. Overseas providers store your information so that we can perform our contract with you (Personal Information Protection Act, Article 28-8(1)(3)). It is sent over encrypted internet connections when you submit a booking. Providers use it only for the work listed, and keep it for the periods in section 2.')
+        +tbl([['Provider (contact)','What it does','Information','Country'],['Solapi (solapi.com)','Sends KakaoTalk messages','Name, phone number, booking details','Korea'],['Supabase (privacy@supabase.com)','Stores bookings, inquiries and deposits','All booking and inquiry details, payer name and amount','Japan (server), USA'],['Google LLC (support.google.com/policies)','Sends email, receives deposit notices','Name, email, booking details, payer name and amount','USA'],['GitHub, Inc. (privacy@github.com)','Checks deposits, backups (kept 5 days)','All booking and inquiry details, payer name and amount','USA']])
+        +'<p>If you do not want your information sent overseas, you can contact a branch directly instead of booking on this site. Your information is then not sent overseas, but you cannot book online.</p>'
         +sec('5. Deletion','Electronic files are deleted so that they cannot be recovered.')
         +sec('6. Your rights','You may ask to see, correct, delete or stop the use of your information, or withdraw consent, at any time. Contact us below and we will act without delay.')
         +sec('7. Security','Only signed-in administrators can see booking information, and all connections are encrypted.')
         +sec('8. Cookies','We use no advertising or analytics cookies. To load faster, the site stores your language choice and page content in your browser. You can clear this in your browser settings.')
         +sec('9. Privacy officer',[(l.privacy||l.ceo)?'Officer: '+E(l.privacy||l.ceo):'',l.email?'Email: '+E(l.email):''].filter(Boolean).concat(phones()))
-        +sec('10. Where to get help',['KISA Privacy Center 118 (privacy.kisa.or.kr)','Personal Information Dispute Mediation Committee 1833-6972 (www.kopico.go.kr)','Prosecutors’ Office 1301, National Police 182'])
         +'<p>Effective December 19, 2026</p>';}};
     const DOC={'consent-app':['개인정보 수집·이용 동의','Consent to Collect and Use Personal Information',L=>consent[L](false)],
       'consent-inq':['개인정보 수집·이용 동의','Consent to Collect and Use Personal Information',L=>consent[L](true)],

@@ -69,12 +69,12 @@ function fmtPhone(v: string | null | undefined): string {
   return d;
 }
 
-function qtyText(qty: Record<string, unknown> | null | undefined) {
+function qtyText(qty: Record<string, unknown> | null | undefined, en = false) {
   if (!qty) return "-";
   const parts: string[] = [];
   Object.keys(qty).forEach((k) => {
     const v = qty[k];
-    if (v) parts.push(`${k} × ${v}병`);
+    if (v) parts.push(`${k} × ${v}${en ? "" : "병"}`);
   });
   return parts.length ? parts.join(", ") : "-";
 }
@@ -183,16 +183,21 @@ const esc = (v: unknown) =>
 const REFUND = [
   "4일 전까지 취소: 100% 환불", "3일 전 취소: 70% 환불", "2일 전 취소: 50% 환불", "1일 전 및 당일: 변경 및 취소 불가",
 ];
-function mailHtml(lead: string, blocks: [string, [string, string][]][], notes: string[]) {
+const REFUND_EN = [
+  "4 or more days before: 100% refund", "3 days before: 70% refund", "2 days before: 50% refund",
+  "1 day before or same day: no changes or cancellations",
+];
+// 메일은 손님이 신청한 언어로 쓴다(applications.lang). 카카오 알림톡은 승인된 한국어 템플릿 그대로다.
+function mailHtml(lead: string, blocks: [string, [string, string][]][], notes: string[], en = false) {
   const li = (a: string[]) => `<ul style="margin:0;padding-left:18px">${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
   const h = (t: string) => `<h3 style="margin:26px 0 8px;font-size:16px">${esc(t)}</h3>`;
   return `<div style="max-width:560px;margin:0 auto;padding:28px 20px;color:#292825;font-size:15px;line-height:1.7;font-family:sans-serif">` +
-    `<h2 style="margin:0 0 14px;font-size:22px;font-weight:600">유유히</h2><p style="margin:0">${esc(lead)}</p>` +
+    `<h2 style="margin:0 0 14px;font-size:22px;font-weight:600">${en ? "UUHEE" : "유유히"}</h2><p style="margin:0">${esc(lead)}</p>` +
     blocks.map(([t, rows]) =>
       h(t) + `<table style="width:100%;border-collapse:collapse;font-size:15px">` + rows.map(([k, v]) =>
         `<tr><td style="padding:7px 12px 7px 0;width:110px;color:#6F6D67;border-bottom:1px solid #E6E5E0">${esc(k)}</td>` +
         `<td style="padding:7px 0;border-bottom:1px solid #E6E5E0">${esc(v)}</td></tr>`).join("") + `</table>`
-    ).join("") + h("안내") + li(notes) + h("취소와 환불") + li(REFUND) + `</div>`;
+    ).join("") + h(en ? "Good to know" : "안내") + li(notes) + h(en ? "Cancellations and refunds" : "취소와 환불") + li(en ? REFUND_EN : REFUND) + `</div>`;
 }
 
 // 같은 메일을 두 번 보내지 않게 먼저 email_notice 를 잡고 보낸다. force 는 직원이 다시 보낼 때.
@@ -266,9 +271,24 @@ Deno.serve(async (req) => {
       const to = String(a.phone || "").replace(/[^0-9]/g, "");
       if (!to) return json({ error: "수신자 연락처가 없습니다." }, 400);
       const failed = (e: unknown) => json({ error: String((e as Error)?.message || e) }, 500);
+      // 언어는 첫 접수 안내 때 손님 브라우저가 알려 주고(lang), 확정 메일도 그 언어로 보낸다.
+      const en = (a.lang ?? (kind === "app-receipt" && body?.lang === "en" ? "en" : "ko")) === "en";
+      if (en && a.lang == null) await admin.from("applications").update({ lang: "en" }).eq("id", id).is("lang", null);
+      const t = (ko: string, e: string) => (en ? e : ko);
+      let branchName = a.branch || "-", className = a.cls || "-";
+      if (en) {
+        const [{ data: b }, { data: cl }] = await Promise.all([
+          admin.from("branches").select("name_en").eq("id", a.branch_id).maybeSingle(),
+          admin.from("classes").select("name_en").eq("id", a.class_id).maybeSingle(),
+        ]);
+        branchName = b?.name_en || branchName;
+        className = cl?.name_en || className;
+      }
+      const won = (n: number) => (en ? "₩" + n.toLocaleString() : n.toLocaleString() + "원");
       const booking: [string, string][] = [
-        ["이름", a.name || "-"], ["지점", a.branch || "-"], ["일시", `${a.sdate || "-"} ${a.stime || ""}`],
-        ["클래스", a.cls || "-"], ["인원", `${a.people ?? "-"}명`],
+        [t("이름", "Name"), a.name || "-"], [t("지점", "Branch"), branchName],
+        [t("일시", "Date and time"), `${a.sdate || "-"} ${a.stime || ""}`],
+        [t("클래스", "Class"), className], [t("인원", "Guests"), `${a.people ?? "-"}${t("명", "")}`],
       ];
 
       if (kind === "app-receipt") {
@@ -317,30 +337,36 @@ Deno.serve(async (req) => {
           "#{결제금액}": amt.toLocaleString(),
         };
         const phone = fmtPhone(br?.phone);
-        const won = (n: number) => n.toLocaleString() + "원";
         const pay: [string, string][] = variant === "smartstore"
-          ? [["결제 방법", "스마트스토어 카드 결제"], ["결제 금액", won(amt)]]
+          ? [[t("결제 방법", "Payment"), t("스마트스토어 카드 결제", "Card payment on Naver Smart Store")], [t("결제 금액", "Amount"), won(amt)]]
           : [
             ...(site?.pay_account
-              ? [["은행", site.pay_bank || "-"], ["계좌번호", site.pay_account], ["예금주", site.pay_holder || "-"]] as [string, string][]
+              ? [[t("은행", "Bank"), site.pay_bank || "-"], [t("계좌번호", "Account number"), site.pay_account],
+                [t("예금주", "Account holder"), site.pay_holder || "-"]] as [string, string][]
               : []),
-            ["입금자명", a.depositor || a.name || "-"],
-            [variant === "onsite" ? "예약금" : "입금액", won(payNow)],
-            ...(variant === "onsite" ? [["총 결제 금액", won(amt)]] as [string, string][] : []),
+            [t("입금자명", "Payer name"), a.depositor || a.name || "-"],
+            [variant === "onsite" ? t("예약금", "Deposit") : t("입금액", "Amount"), won(payNow)],
+            ...(variant === "onsite" ? [[t("총 결제 금액", "Total"), won(amt)]] as [string, string][] : []),
           ];
         const [k, m] = await Promise.allSettled([
           deliver(admin, "applications", id, 1, to, TEMPLATES["app-receipt-" + variant], variables),
-          mailOnce(admin, a, 1, "[유유히] 클래스 신청이 접수되었습니다", mailHtml(
+          mailOnce(admin, a, 1, t("[유유히] 클래스 신청이 접수되었습니다", "[UUHEE] We have received your booking"), mailHtml(
             variant === "smartstore"
-              ? "신청해 주셔서 감사합니다. 스마트스토어 결제가 확인되면 예약이 확정됩니다."
-              : "신청해 주셔서 감사합니다. 아래 금액이 입금되면 예약이 확정됩니다.",
-            [["접수 내역", [...booking, ["신청 내용", qtyText(qty)]]], [variant === "smartstore" ? "결제" : "입금 안내", pay]],
+              ? t("신청해 주셔서 감사합니다. 스마트스토어 결제가 확인되면 예약이 확정됩니다.",
+                "Thank you for booking. Your booking is confirmed once your Smart Store payment goes through.")
+              : t("신청해 주셔서 감사합니다. 아래 금액이 입금되면 예약이 확정됩니다.",
+                "Thank you for booking. Your booking is confirmed once we receive the amount below."),
+            [[t("접수 내역", "Your booking"), [...booking, [t("신청 내용", "Bottles"), qtyText(qty, en)]]],
+              [variant === "smartstore" ? t("결제", "Payment") : t("입금 안내", "How to pay"), pay]],
             variant === "smartstore"
-              ? [`문의: ${phone}`]
+              ? [t(`문의: ${phone}`, `Questions: ${phone}`)]
               : [
-                "24시간 안에 입금되지 않으면 신청이 자동으로 취소됩니다.",
-                `한 번에 입금해 주세요. 나눠서 입금하시거나 입금자명·금액이 다르면 자동으로 확인되지 않습니다. 이 경우 매장(${phone})으로 연락해 주세요.`,
+                t("24시간 안에 입금되지 않으면 신청이 자동으로 취소됩니다.",
+                  "If we do not receive your payment within 24 hours, the booking is cancelled automatically."),
+                t(`한 번에 입금해 주세요. 나눠서 입금하시거나 입금자명·금액이 다르면 자동으로 확인되지 않습니다. 이 경우 매장(${phone})으로 연락해 주세요.`,
+                  `Please pay in one transfer. Split payments, or a different payer name or amount, cannot be checked automatically. If that happens, please contact the branch (${phone}).`),
               ],
+            en,
           )),
         ]);
         if (k.status === "rejected") return failed(k.reason);
@@ -352,13 +378,22 @@ Deno.serve(async (req) => {
       if (body?.once && a.kakao_notice === 2) return json({ ok: true, alreadySent: true });
       const [k, m] = await Promise.allSettled([
         deliver(admin, "applications", id, 2, to, TEMPLATES["app-confirm"], {}, { status: 3 }),
-        mailOnce(admin, a, 2, "[유유히] 예약이 확정되었습니다", mailHtml(
-          "예약이 확정되었습니다. 매장에서 뵙겠습니다.", [["예약 내역", booking]], [
-            "방문하실 때 신분증을 꼭 가져와 주세요.",
-            "정각에 시작합니다. 예약 시간에서 20분 넘게 늦으시면 수업을 진행하기 어렵습니다.",
-            "담금주 시음이 있어 대중교통 이용을 권해 드립니다.",
-            "음식물과 음료는 반입하실 수 없습니다.",
-          ],
+        mailOnce(admin, a, 2, t("[유유히] 예약이 확정되었습니다", "[UUHEE] Your booking is confirmed"), mailHtml(
+          t("예약이 확정되었습니다. 매장에서 뵙겠습니다.", "Your booking is confirmed. We look forward to seeing you."),
+          [[t("예약 내역", "Your booking"), booking]], en
+            ? [
+              "Please bring your ID.",
+              "Classes start on time. If you arrive more than 20 minutes late, we may not be able to run your class.",
+              "The class includes a tasting, so we recommend public transport.",
+              "Outside food and drinks are not allowed.",
+            ]
+            : [
+              "방문하실 때 신분증을 꼭 가져와 주세요.",
+              "정각에 시작합니다. 예약 시간에서 20분 넘게 늦으시면 수업을 진행하기 어렵습니다.",
+              "담금주 시음이 있어 대중교통 이용을 권해 드립니다.",
+              "음식물과 음료는 반입하실 수 없습니다.",
+            ],
+          en,
         ), !body?.once),
       ]);
       if (k.status === "rejected") return failed(k.reason);

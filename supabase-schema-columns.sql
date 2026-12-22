@@ -132,6 +132,7 @@ alter table applications add column if not exists pay_method text;
 alter table applications add column if not exists memo text;
 alter table applications add column if not exists depositor text;   -- 예약금을 보내는 사람 이름
 alter table applications add column if not exists email_notice smallint;   -- 고객 이메일: 1 접수, 2 확정
+alter table applications add column if not exists lang text;   -- 신청한 언어(ko/en), 이메일 언어
 alter table applications add column if not exists privacy_agreed_at timestamptz   -- 홈페이지 접수 때만 남는다
   default (case when auth.role() = 'anon' then now() end);
 
