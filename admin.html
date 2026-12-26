@@ -110,7 +110,9 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .bkcal .d.today .n{background:var(--brass);color:#fff;border-radius:999px;width:21px;height:21px;display:inline-flex;align-items:center;justify-content:center}
 .bkcal .dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:5px}
 .bkcal .dot{width:7px;height:7px;border-radius:50%;flex:none}
-.bkcal .cnt{margin-top:4px;font-size:11px;color:var(--ink-soft)}
+.bkcal .cnt{margin-top:3px;font-size:11px;color:var(--ink-soft);white-space:nowrap}
+.bkcal .cnt b{color:var(--ink);font-weight:600}
+.bk-br{display:inline-block;font-size:11px;font-weight:600;background:#f3f1ec;border-radius:3px;padding:1px 6px;margin-right:4px}
 .msel{position:relative;display:inline-block}
 .msel-b{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);padding:7px 10px;cursor:pointer;white-space:nowrap}
 .msel-m{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:60;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:6px;min-width:150px}
@@ -183,6 +185,7 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
   .scard{padding:7px 8px}
   .scard .l{font-size:10px}.scard .v{font-size:16px}
   .bkcal .d{min-height:58px;padding:4px 2px}
+  .bkcal .cnt{font-size:10px}.bkcal .cnt .pp{display:none}
   .bkcal .d .n{font-size:11px}
   .bkcal .cnt{font-size:9px;white-space:nowrap;letter-spacing:-.03em}
   .bkcal .dots{margin-top:3px;gap:2px}
@@ -386,8 +389,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
             <div class="mo" id="bkMo"></div>
             <button type="button" class="btn ghost" id="bkNext" data-ico="›">다음달 ›</button>
           </div>
-          <div class="row-tools" style="margin-bottom:10px;flex-wrap:nowrap">
-            <div class="msel" id="bkBranchSel"><button type="button" class="msel-b" id="bkBranchBtn">전체 지점 ▾</button><div class="msel-m" id="bkBranchMenu"></div></div>
+          <div class="row-tools" style="margin-bottom:10px;flex-wrap:wrap;gap:6px">
+            <div class="msel" id="mf_bbr"><button type="button" class="msel-b">전체 지점 ▾</button><div class="msel-m"></div></div>
+            <div class="msel" id="mf_bst"><button type="button" class="msel-b">전체 상태 ▾</button><div class="msel-m"></div></div>
+            <div class="msel" id="mf_bch"><button type="button" class="msel-b">전체 채널 ▾</button><div class="msel-m"></div></div>
             <button type="button" class="btn ghost" id="bkToday">오늘</button>
             <span style="flex:1"></span>
           </div>
@@ -1310,11 +1315,15 @@ var CHANNELS=['홈페이지','직접입력','솜씨당','스마트스토어','�
 var CH_SHORT={'홈페이지':'HP','직접입력':'직접','스마트스토어':'스토어','주말토리':'주말'};  // 목록 칸이 좁아 3글자 넘는 건 줄여 쓴다
 function chShort(v){return CH_SHORT[v]||v||'-';}
 // 상태·지점·채널 필터 — 여러 개 고를 수 있다. 비면 전부.
-var MF={st:[],br:[],ch:[]};
+var MF={st:[],br:[],ch:[],bst:[],bbr:[],bch:[]};  // b- 는 예약달력
 var MF_ALL={st:'전체 상태',br:'전체 지점',ch:'전체 채널'},MF_UNIT={st:'개 상태',br:'개 지점',ch:'개 채널'};
+['st','br','ch'].forEach(function(k){MF_ALL['b'+k]=MF_ALL[k];MF_UNIT['b'+k]=MF_UNIT[k];});
 var MF_OPTS={st:function(){return [2,3,4,8,9,5,6,7,1].map(function(v){return [String(v),v===1?'신청(예전)':STLAB[v]];});},
   br:function(){return (S.branches||[]).filter(function(b){return b.name;}).map(function(b){return [String(b.id),b.name];});},
   ch:function(){return CHANNELS.map(function(x){return [x,x];});}};
+MF_OPTS.bst=MF_OPTS.st;MF_OPTS.bbr=MF_OPTS.br;MF_OPTS.bch=MF_OPTS.ch;
+function mfOk(p,r){return (!MF[p+'st'].length||MF[p+'st'].indexOf(String(r.status||1))>-1)&&(!MF[p+'br'].length||MF[p+'br'].indexOf(String(r.branchId||''))>-1)&&(!MF[p+'ch'].length||MF[p+'ch'].indexOf(r.channel||'홈페이지')>-1);}
+function brShort(r){return String(r.branch||branchNameById(r.branchId)||'').replace(/^유유히\s*/,'')||'-';}
 function mfLabel(k){var o=MF_OPTS[k](),n=MF[k].length;$('#mf_'+k+' .msel-b').textContent=(!n||n>=o.length?MF_ALL[k]:n===1?((o.filter(function(x){return x[0]===MF[k][0];})[0]||[])[1]||MF_ALL[k]):n+MF_UNIT[k])+' ▾';}
 function mfFill(k){var o=MF_OPTS[k]();MF[k]=MF[k].filter(function(v){return o.some(function(x){return x[0]===v;});});
   $('#mf_'+k+' .msel-m').innerHTML=o.map(function(x){return '<label><input type="checkbox" value="'+esc(x[0])+'"'+(MF[k].indexOf(x[0])>-1?' checked':'')+'> '+esc(x[1])+'</label>';}).join('');mfLabel(k);}
@@ -1353,11 +1362,11 @@ $$('#subTabs .subtab').forEach(function(t){t.addEventListener('click',function()
 ['subFDate'].forEach(function(id){var el=$('#'+id);if(el)el.addEventListener('change',renderSubs);});
 // 예전엔 날짜 필터 기본값이 '오늘'이라서, 신청 데이터가 있어도 희망일이 오늘이 아니면
 // 신청관리 목록에서 안 보이는 혼란이 있었음. 기본값을 '전체'로 바꿔 모든 신청이 먼저 보이게 함.
-['st','br','ch'].forEach(function(k){var box=$('#mf_'+k);mfFill(k);
-  box.querySelector('.msel-b').addEventListener('click',function(e){e.stopPropagation();var was=box.classList.contains('open');$$('.sub-toolbar .msel.open').forEach(function(x){x.classList.remove('open');});if(!was)box.classList.add('open');});
+['st','br','ch','bst','bbr','bch'].forEach(function(k){var box=$('#mf_'+k);if(!box)return;mfFill(k);
+  box.querySelector('.msel-b').addEventListener('click',function(e){e.stopPropagation();var was=box.classList.contains('open');$$('.msel.open').forEach(function(x){x.classList.remove('open');});if(!was)box.classList.add('open');});
   box.querySelector('.msel-m').addEventListener('click',function(e){e.stopPropagation();});
-  box.querySelector('.msel-m').addEventListener('change',function(){MF[k]=$$('#mf_'+k+' input:checked').map(function(x){return x.value;});mfLabel(k);renderSubs();});});
-document.addEventListener('click',function(){$$('.sub-toolbar .msel.open').forEach(function(x){x.classList.remove('open');});});
+  box.querySelector('.msel-m').addEventListener('change',function(){MF[k]=$$('#mf_'+k+' input:checked').map(function(x){return x.value;});mfLabel(k);if(k.length===3)renderBkCal();else renderSubs();});});
+document.addEventListener('click',function(){$$('.msel.open').forEach(function(x){x.classList.remove('open');});});
 $('#subDateAll')&&$('#subDateAll').addEventListener('click',function(){var el=$('#subFDate');if(el)el.value='';renderSubs();});
 document.addEventListener('change',function(e){if(e.target.id==='subAll'){$$('#subsTable .subck').forEach(function(c){c.checked=e.target.checked;});}});
 function checkedPicks(){return $$('#subsTable .subck:checked').map(function(c){return {w:c.dataset.w,i:+c.dataset.i};});}
@@ -1984,29 +1993,15 @@ function renderSchedule(){
   renderCal();renderSchedEditor();renderPasteBar();
 }
 /* ---------- 예약달력 — 신청 내역을 날짜로 본다 ---------- */
-var bkMonth=new Date(), bkBranchIds=null;   // null = 아직 안 정함, 첫 그리기에서 전부 선택
+var bkMonth=new Date();
 function bkList(ds){
   return (typeof apps!=='undefined'?apps:[]).filter(function(a){
-    return a.date===ds&&(!bkBranchIds||bkBranchIds.indexOf(String(a.branchId))>-1);
+    return a.date===ds&&mfOk('b',a);
   }).sort(function(x,y){return (x.time||'')<(y.time||'')?-1:1;});
-}
-function bkBranchOptions(){
-  var menu=$('#bkBranchMenu');if(!menu)return;
-  var list=(S.branches||[]);
-  menu.innerHTML=list.map(function(b){
-    var on=(bkBranchIds===null)||bkBranchIds.indexOf(String(b.id))>-1;   // null = 전부 선택
-    return '<label><input type="checkbox" data-bb="'+esc(b.id)+'"'+(on?' checked':'')+'>'+esc(b.name||'')+'</label>';
-  }).join('')||'<label>등록된 지점이 없습니다.</label>';
-  var btn=$('#bkBranchBtn');
-  if(btn)btn.textContent=(bkBranchIds===null?'전체 지점'
-    :bkBranchIds.length===0?'지점 없음'
-    :bkBranchIds.length>=list.length?'전체 지점'
-    :bkBranchIds.length===1?((list.filter(function(b){return String(b.id)===bkBranchIds[0];})[0]||{}).name||'지점 1개')
-    :bkBranchIds.length+'개 지점')+' ▾';
 }
 function renderBkCal(){
   var cal=$('#bkCal');if(!cal)return;
-  bkBranchOptions();
+  if($('#mf_bbr'))mfFill('bbr');
   var y=bkMonth.getFullYear(),m=bkMonth.getMonth();
   $('#bkMo').textContent=y+'. '+String(m+1).padStart(2,'0');
   var start=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),today=ymd(new Date());
@@ -2017,10 +2012,12 @@ function renderBkCal(){
     var ds=ymd(new Date(y,m,dd)),rows=bkList(ds),w=new Date(y,m,dd).getDay();
     var dots='';rows.slice(0,8).forEach(function(a){var st=a.status||1;seen[st]=1;dots+='<span class="dot" style="background:'+stColor(st)+'"></span>';});
     rows.slice(8).forEach(function(a){seen[a.status||1]=1;});
-    var people=rows.reduce(function(n,a){return n+(parseInt(a.people||'0',10)||0);},0);
+    var byBr={},brs=[];rows.forEach(function(a){var k=brShort(a);if(!byBr[k]){byBr[k]={n:0,p:0};brs.push(k);}byBr[k].n++;byBr[k].p+=parseInt(a.people||'0',10)||0;});
+    var bo=(S.branches||[]).map(function(b){return brShort({branch:b.name});});brs.sort(function(x,y){return bo.indexOf(x)-bo.indexOf(y);});
+    var cnt=brs.map(function(k){return '<div class="cnt"><b>'+esc(k)+'</b> '+byBr[k].n+'건<span class="pp"> · '+byBr[k].p+'명</span></div>';}).join('');
     c+='<div class="d'+(rows.length?' has':'')+(ds===today?' today':'')+(w===0?' sun':'')+(w===6?' sat':'')+'" data-bd="'+ds+'">'
       +'<div class="n">'+dd+'</div>'
-      +(rows.length?'<div class="dots">'+dots+'</div><div class="cnt">'+rows.length+'건 · '+people+'명</div>':'')
+      +(rows.length?'<div class="dots">'+dots+'</div>'+cnt:'')
       +'</div>';
   }
   cal.innerHTML=c;
@@ -2036,9 +2033,9 @@ function openBkDay(ds){
     var dim=([5,7,9].indexOf(+(a.status||1))>-1)?' dim':'';   // 취소·환불완료·초과는 흐리게
     return '<div class="bk-row'+dim+'">'
       +'<div class="t"><span class="tm">'+esc(a.time||'-')+'</span>'
-      +'<span>'+esc(a.name||'')+' · '+esc(a.people||'')+'명</span>'
+      +'<span><b class="bk-br">'+esc(brShort(a))+'</b> '+esc(a.name||'')+' · '+esc(a.people||'')+'명</span>'
       +stBadge(a.status)+'</div>'
-      +'<div class="sub">'+esc(a.branch||'')+' · '+esc(a.class||'')+' · '+esc(sizeLab(a.size))+'<br>'
+      +'<div class="sub">'+esc(a.class||'')+' · '+esc(sizeLab(a.size))+'<br>'
       +(a.depositor&&a.depositor!==a.name?'입금자 '+esc(a.depositor)+' · ':'')+esc(a.phone||'')+' · '+won(a.estimate)+' · '+esc(payLab(payStatusOf(a))||'-')+'</div>'
       +'</div>';}).join('');
   $('#bkDay').style.display='flex';
@@ -2047,17 +2044,6 @@ $('#bkCal')&&$('#bkCal').addEventListener('click',function(e){var d=e.target.clo
 $('#bkPrev')&&$('#bkPrev').addEventListener('click',function(){bkMonth=new Date(bkMonth.getFullYear(),bkMonth.getMonth()-1,1);renderBkCal();});
 $('#bkNext')&&$('#bkNext').addEventListener('click',function(){bkMonth=new Date(bkMonth.getFullYear(),bkMonth.getMonth()+1,1);renderBkCal();});
 $('#bkToday')&&$('#bkToday').addEventListener('click',function(){bkMonth=new Date();renderBkCal();});
-$('#bkBranchBtn')&&$('#bkBranchBtn').addEventListener('click',function(e){e.stopPropagation();$('#bkBranchSel').classList.toggle('open');});
-$('#bkBranchMenu')&&$('#bkBranchMenu').addEventListener('click',function(e){e.stopPropagation();});
-$('#bkBranchMenu')&&$('#bkBranchMenu').addEventListener('change',function(e){
-  var cb=e.target;if(!cb.dataset||cb.dataset.bb==null)return;var id=String(cb.dataset.bb);
-  var all=(S.branches||[]).map(function(b){return String(b.id);});
-  if(bkBranchIds===null)bkBranchIds=all;                       // 처음 손대는 순간에 펼친다
-  bkBranchIds=bkBranchIds.filter(function(x){return x!==id;});
-  if(cb.checked)bkBranchIds.push(id);
-  if(bkBranchIds.length>=all.length)bkBranchIds=null;          // 다 켜면 다시 '전부'로
-  renderBkCal();});
-document.addEventListener('click',function(){var el=$('#bkBranchSel');if(el)el.classList.remove('open');});
 $('#bkDayClose')&&$('#bkDayClose').addEventListener('click',function(){$('#bkDay').style.display='none';});
 $('#bkDay')&&$('#bkDay').addEventListener('click',function(e){if(e.target.id==='bkDay')$('#bkDay').style.display='none';});
 function renderCal(){
