@@ -1311,8 +1311,8 @@ function baseRows(){
   if(SUBTAB==='group')return group.map(function(g,i){return {w:'group',i:i,row:g};});
   return apps.map(function(a,i){return {w:'apps',i:i,row:a};}).concat(group.map(function(g,i){return {w:'group',i:i,row:g};})).sort(function(x,y){return (y.row.ts||0)-(x.row.ts||0);});
 }
-var CHANNELS=['홈페이지','직접입력','솜씨당','스마트스토어','주말토리','탈잉'];
-var CH_SHORT={'홈페이지':'HP','직접입력':'직접','스마트스토어':'스토어','주말토리':'주말'};  // 목록 칸이 좁아 3글자 넘는 건 줄여 쓴다
+var CHANNELS=['홈페이지','직접입력','솜씨당','스마트스토어','주말토리','탈잉','Klook','KKday','GetYourGuide','Viator'];
+var CH_SHORT={'홈페이지':'HP','직접입력':'직접','스마트스토어':'스토어','주말토리':'주말','Klook':'KL','KKday':'KK','GetYourGuide':'GYG','Viator':'VT'};  // 목록 칸이 좁아 3글자 넘는 건 줄여 쓴다
 function chShort(v){return CH_SHORT[v]||v||'-';}
 // 상태·지점·채널 필터 — 여러 개 고를 수 있다. 비면 전부.
 var MF={st:[],br:[],ch:[],bst:[],bbr:[],bch:[]};  // b- 는 예약달력
