@@ -142,7 +142,7 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .sub-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:8px 0 14px}
 .scard{border:1px solid var(--line);border-radius:6px;padding:9px 11px;background:#fff}
 .scard .l{font-size:11px;color:var(--ink-soft)}.scard .v{font-size:19px;font-weight:700;margin-top:2px}
-.sub-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin:0 0 12px}
+.sub-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}  /* 넘치면 줄바꿈 — 가로 스크롤은 채널 메뉴를 잘라 먹는다 */
 .sub-toolbar #subSearch{flex:1;min-width:150px}
 .sub-toolbar .btn,.sub-toolbar .del{white-space:nowrap;padding:7px 12px;font-size:12px}
 .sub-toolbar #subCount{white-space:nowrap}
@@ -150,6 +150,8 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .del-note{margin:0 0 12px;padding:9px 12px;border-radius:6px;background:#fbeeec;color:#b3412e;font-size:13px;font-weight:600}
 .sub-toolbar input,.sub-toolbar select{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:7px 9px;color:var(--ink);background:#fff;white-space:nowrap}
 .sub-toolbar #subSearch{min-width:220px}
+.sub-toolbar select,.sub-toolbar input[type=date]{width:auto}
+.msel-m input{width:auto;flex:none!important;margin:0}
 .btn-sm{padding:5px 12px;font-size:12px}
 .muted{color:var(--ink-soft);font-size:12px}
 .subck{width:auto!important}
@@ -175,7 +177,8 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
   /* 툴바는 옆으로 밀지 말고 접어서 보여준다 */
   .sub-toolbar{flex-wrap:wrap;overflow:visible;gap:6px}
   .sub-toolbar #subSearch{flex:1 1 100%;min-width:0}
-  .sub-toolbar select,.sub-toolbar input{flex:1 1 calc(50% - 3px);min-width:0}
+  .sub-toolbar select,.sub-toolbar input,.sub-toolbar .msel{flex:1 1 calc(50% - 3px);min-width:0}
+  .sub-toolbar .msel-b{width:100%;text-align:left;font-size:14px;padding:9px 10px}
   .sub-toolbar #subCount{flex:1 1 100%;text-align:right;font-size:11px}
   .scard{padding:7px 8px}
   .scard .l{font-size:10px}.scard .v{font-size:16px}
@@ -191,6 +194,7 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
   .side nav a{padding:10px 14px;font-size:12px}
   .side .foot{padding:12px 16px}
   .topbar{padding:14px 16px}
+  #topRefresh{margin-left:auto;margin-right:14px;padding:7px 10px;font-size:12px}
   .topbar .co{display:none}                        /* 지점 안내문은 폭만 먹는다 */
   .box{padding:14px 12px}
 }
@@ -273,7 +277,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
     <div class="foot"><a href="index.html">← 사이트로</a><a id="logout">로그아웃</a></div>
   </aside>
   <div class="main">
-    <div class="topbar"><h2 id="ptitle">소개</h2><span class="co mono">UUHEE ATELIER · Hongdae &amp; Seongsu</span><button type="button" class="navbtn" id="navBtn" aria-label="메뉴">☰</button></div>
+    <div class="topbar"><h2 id="ptitle">소개</h2><span class="co mono" style="margin-left:auto;margin-right:14px">UUHEE ATELIER · Hongdae &amp; Seongsu</span><button type="button" class="btn ghost" id="topRefresh">↻ 새로고침</button><button type="button" class="navbtn" id="navBtn" aria-label="메뉴">☰</button></div>
     <div class="nav-ov" id="navOv"></div>
     <div class="content">
 
@@ -326,11 +330,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
             <input id="subSearch" placeholder="이름·입금자명·전화번호 검색...">
             <select id="subFStatus"><option value="0">전체 상태</option><option value="2">대기</option><option value="3">확정</option><option value="4">완료</option><option value="8">오류</option><option value="9">초과</option><option value="5">취소</option><option value="6">환불요청</option><option value="7">환불완료</option><option value="1">신청(예전)</option></select>
             <select id="subFBranch"><option value="">전체 지점</option></select>
+            <div class="msel" id="subChSel"><button type="button" class="msel-b" id="subChBtn">전체 채널 ▾</button><div class="msel-m" id="subChMenu"></div></div>
             <input type="date" id="subFDate">
             <button class="btn ghost" id="subDateAll" data-ico="📅">전체날짜</button>
             <span style="flex:1"></span>
             <button class="btn ghost" id="subTodo" data-ico="!">확인할 일</button>
-            <button class="btn ghost" id="subRefresh" data-ico="↻">새로고침</button>
             <button class="btn ghost" id="bulkApply" data-ico="⇄">상태변경</button>
             <button class="btn ghost" id="bulkNotify" data-ico="✉">안내</button>
             <button class="btn ghost" id="subAdd" data-ico="＋">+ 추가</button>
@@ -386,7 +390,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
             <div class="msel" id="bkBranchSel"><button type="button" class="msel-b" id="bkBranchBtn">전체 지점 ▾</button><div class="msel-m" id="bkBranchMenu"></div></div>
             <button type="button" class="btn ghost" id="bkToday">오늘</button>
             <span style="flex:1"></span>
-            <button type="button" class="btn ghost" id="bkReload" data-ico="↻">새로고침</button>
           </div>
           <div class="bkcal" id="bkCal"></div>
           <div class="bk-leg" id="bkLeg"></div>
@@ -1304,6 +1307,10 @@ function baseRows(){
   return apps.map(function(a,i){return {w:'apps',i:i,row:a};}).concat(group.map(function(g,i){return {w:'group',i:i,row:g};})).sort(function(x,y){return (y.row.ts||0)-(x.row.ts||0);});
 }
 function curStatus(){return +(($('#subFStatus')||{}).value||0)||0;}
+var CHANNELS=['홈페이지','직접입력','솜씨당','스마트스토어','주말토리','탈잉'];
+var CH_SHORT={'홈페이지':'HP','직접입력':'직접','스마트스토어':'스토어','주말토리':'주말'};  // 목록 칸이 좁아 3글자 넘는 건 줄여 쓴다
+function chShort(v){return CH_SHORT[v]||v||'-';}
+var CHF=[];  // 고른 채널. 비면 전부
 function curBranch(){return ($('#subFBranch')||{}).value||'';}
 function curSearch(){return ((($('#subSearch')||{}).value)||'').trim().toLowerCase();}
 function curDate(){return (($('#subFDate')||{}).value)||'';}
@@ -1316,7 +1323,7 @@ function renderCards(base){var c={};for(var k=0;k<=ST_MAX;k++)c[k]=0;base.forEac
 function renderSubs(){
   var box=$('#subsTable');if(!box)return;populateBranchFilter();
   var base=baseRows();var st=curStatus(),br=curBranch(),q=curSearch(),d=curDate();
-  var scoped=base.filter(function(o){var r=o.row;if(br&&String(r.branchId||'')!==String(br))return false;if(q){if((((r.name||'')+' '+(r.depositor||'')+' '+(r.phone||'')).toLowerCase()).indexOf(q)<0)return false;}if(!dateOk(o,d))return false;return true;});
+  var scoped=base.filter(function(o){var r=o.row;if(br&&String(r.branchId||'')!==String(br))return false;if(q){if((((r.name||'')+' '+(r.depositor||'')+' '+(r.phone||'')).toLowerCase()).indexOf(q)<0)return false;}if(!dateOk(o,d))return false;if(CHF.length&&CHF.indexOf(r.channel||'홈페이지')<0)return false;return true;});
   renderCards(scoped);
   var list=scoped.filter(function(o){var r=o.row;if(st&&(r.status||1)!==st)return false;return true;});
   if($('#subCount'))$('#subCount').textContent='총 '+list.length+'건';
@@ -1340,6 +1347,12 @@ $$('#subTabs .subtab').forEach(function(t){t.addEventListener('click',function()
 ['subFStatus','subFBranch','subFDate'].forEach(function(id){var el=$('#'+id);if(el)el.addEventListener('change',renderSubs);});
 // 예전엔 날짜 필터 기본값이 '오늘'이라서, 신청 데이터가 있어도 희망일이 오늘이 아니면
 // 신청관리 목록에서 안 보이는 혼란이 있었음. 기본값을 '전체'로 바꿔 모든 신청이 먼저 보이게 함.
+$('#subChMenu').innerHTML=CHANNELS.map(function(x){return '<label><input type="checkbox" value="'+esc(x)+'"> '+esc(x)+'</label>';}).join('');
+$('#subChBtn').addEventListener('click',function(e){e.stopPropagation();$('#subChSel').classList.toggle('open');});
+$('#subChMenu').addEventListener('click',function(e){e.stopPropagation();});
+$('#subChMenu').addEventListener('change',function(){CHF=$$('#subChMenu input:checked').map(function(x){return x.value;});
+  $('#subChBtn').textContent=(!CHF.length||CHF.length===CHANNELS.length?'전체 채널':CHF.length===1?CHF[0]:CHF.length+'개 채널')+' ▾';renderSubs();});
+document.addEventListener('click',function(){var el=$('#subChSel');if(el)el.classList.remove('open');});
 $('#subDateAll')&&$('#subDateAll').addEventListener('click',function(){var el=$('#subFDate');if(el)el.value='';renderSubs();});
 document.addEventListener('change',function(e){if(e.target.id==='subAll'){$$('#subsTable .subck').forEach(function(c){c.checked=e.target.checked;});}});
 function checkedPicks(){return $$('#subsTable .subck:checked').map(function(c){return {w:c.dataset.w,i:+c.dataset.i};});}
@@ -1380,14 +1393,10 @@ $('#subSave')&&$('#subSave').addEventListener('click',function(){var keys=Object
   Promise.all([del('applications',ids.apps),del('inquiries',ids.group)]).then(function(n){n=n[0]+n[1];DELQ={};
     if(n<keys.length){toast('삭제 실패','failed');alert((keys.length-n)+'건은 삭제되지 않았습니다. 이미 지워졌거나 로그인이 만료되었을 수 있습니다.');}else toast(n+'건을 삭제했습니다');
   }).catch(function(e){toast('삭제 실패','failed');alert('서버에 반영되지 않았습니다: '+((e&&e.message)||e));}).then(function(){b.disabled=false;return refreshSubmissionsFromCloud();});});
-$('#subRefresh')&&$('#subRefresh').addEventListener('click',function(){var b=this;b.disabled=true;b.textContent='불러오는 중';refreshAndTodo().then(function(){b.disabled=false;b.textContent='새로고침';toast('최신 내역을 불러왔습니다');});});
 $('#subAdd')&&$('#subAdd').addEventListener('click',function(){openSubEditNew(SUBTAB==='group'?'group':'apps');});
 $('#csvApps')&&$('#csvApps').addEventListener('click',function(){download('uuhee_class_apps.csv',toCSV([['채널','지점','클래스','용량','날짜','시간','인원','이름','입금자명','연락처','이메일','남길 말','결제방법','결제금액','예약금','잔액','결제상태','잔액결제','최종결제','상태','메모','접수'],].concat(apps.map(function(a){return [a.channel,a.branch,a.class,sizeLab(a.size),a.date,a.time,a.people,a.name,a.depositor,a.phone,a.email,a.msg,payMethodLab(a.payMethod),a.estimate,depositOf(a),balanceOf(a),payLab(payStatusOf(a)),payLab(a.balanceMethod),payLab(finalPayOf(a)),STLAB[a.status||1],a.memo,fmt(a.ts)];}))));});
 $('#csvGroup')&&$('#csvGroup').addEventListener('click',function(){download('uuhee_group.csv',toCSV([['채널','유형','용량','지점','회사단체','담당자','연락처','이메일','내용','상태','메모','접수'],].concat(group.map(function(g){return [g.channel,g.type,g.volume,g.branch,g.company,g.name,g.phone,g.email,g.msg,STLAB[g.status||1],g.memo,fmt(g.ts)];}))));});
 var EW=null,EI=null,ENEW=null;
-var CHANNELS=['홈페이지','직접입력','솜씨당','스마트스토어','주말토리','탈잉'];
-var CH_SHORT={'홈페이지':'HP','직접입력':'직접','스마트스토어':'스토어','주말토리':'주말'};  // 목록 칸이 좁아 3글자 넘는 건 줄여 쓴다
-function chShort(v){return CH_SHORT[v]||v||'-';}
 function seSec(t){return '<div class="se-sec">'+t+'</div>';}
 function seSel(label,key,val,opts){return '<label class="se-f"><span>'+label+'</span><select data-fk="'+key+'"><option value="">-</option>'+opts.map(function(o){var v=o[0],t=o[1];return '<option value="'+esc(v)+'"'+(String(v)===String(val)?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select></label>';}
 function seField(label,key,val,type){val=val==null?'':val;if(type==='ta')return '<label class="se-f se-full"><span>'+label+'</span><textarea data-fk="'+key+'" rows="2">'+esc(val)+'</textarea></label>';if(type==='st')return '<label class="se-f"><span>'+label+'</span><select data-fk="status">'+stOpts(val||1)+'</select></label>';return '<label class="se-f"><span>'+label+'</span><input'+((type==='date'||type==='time')?' type="'+type+'"':'')+' data-fk="'+key+'" value="'+esc(val)+'"></label>';}
@@ -2046,8 +2055,6 @@ $('#bkBranchMenu')&&$('#bkBranchMenu').addEventListener('change',function(e){
 document.addEventListener('click',function(){var el=$('#bkBranchSel');if(el)el.classList.remove('open');});
 $('#bkDayClose')&&$('#bkDayClose').addEventListener('click',function(){$('#bkDay').style.display='none';});
 $('#bkDay')&&$('#bkDay').addEventListener('click',function(e){if(e.target.id==='bkDay')$('#bkDay').style.display='none';});
-$('#bkReload')&&$('#bkReload').addEventListener('click',function(){var b=this;b.disabled=true;b.textContent='불러오는 중';
-  Promise.resolve(refreshSubmissionsFromCloud()).then(function(){b.disabled=false;b.textContent='새로고침';renderBkCal();toast('최신 내역을 불러왔습니다');});});
 function renderCal(){
   var cal=$('#schedCal');if(!cal)return;
   var y=schedMonth.getFullYear(),m=schedMonth.getMonth();
@@ -2340,6 +2347,10 @@ function renderAccounts(){
 /* ---------- 확인할 일 팝업 ----------
    어드민을 열거나 새로고침할 때, 사람이 봐야 하는 건이 있으면 띄운다. */
 var DEPS=[],TODO_N=0;
+// 위 막대의 새로고침 — 신청·달력·소개는 내역만 다시 받고, 설정 화면은 서버 값으로 다시 연다.
+$('#topRefresh').addEventListener('click',function(){var a=$('#nav a.active'),p=a?a.dataset.p:'',b=this;
+  if(p==='overview'||p==='list'||p==='calendar'){b.disabled=true;Promise.resolve(refreshAndTodo()).then(function(){b.disabled=false;if(p==='calendar')renderBkCal();toast('최신 내역을 불러왔습니다');});return;}
+  var n=unsavedList();if(n.length&&!confirm('저장하지 않은 변경이 있습니다 ('+n.join(', ')+').\n새로고침하면 변경한 내용은 반영되지 않습니다. 새로고침할까요?'))return;discardUnsaved(p);});
 function refreshAndTodo(){return Promise.resolve(refreshSubmissionsFromCloud()).then(function(){if($('#subEdit').style.display!=='flex')showTodo();});}
 function unpaid(r){return ['transfer_wait','deposit_wait',''].indexOf(payStatusOf(r))>-1&&r.payMethod!=='smartstore'&&[1,2,8,9].indexOf(r.status)>-1;}
 function dueOf(r){var d=depositOf(r);return d==null?(Number(r.estimate)||0):d;}
