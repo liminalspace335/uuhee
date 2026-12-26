@@ -475,7 +475,7 @@ section[id],footer[id]{scroll-margin-top:63px}
   .socials{display:none}
   .nav-links{display:none}.nav-links.open{display:flex;position:absolute;top:62px;left:0;right:0;justify-self:stretch;flex-direction:column;background:var(--paper);padding:20px 28px;gap:18px;border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(58,42,28,.12)}
   .nav{display:flex;align-items:center;gap:8px}
-  .menu-toggle{display:block;order:0;flex:0 0 auto;position:static;transform:none}
+  .menu-toggle{display:block;order:0;flex:0 0 auto;position:static;transform:none;min-width:44px;min-height:44px;margin-left:-14px}
   .brand{order:1;flex:1 1 auto;text-align:center}
   .rightcluster{order:2;flex:0 0 auto}}
 @media(max-width:560px){.class-grid,.gallery-grid,.cat-grid{grid-template-columns:1fr}.steps-grid{grid-template-columns:1fr}
@@ -1360,8 +1360,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
         var r2=[];if(lg.bizno)r2.push('사업자등록번호 '+E(lg.bizno));if(lg.mailorder)r2.push('통신판매업신고 '+E(lg.mailorder));if(r2.length)rows.push(r2.join(' · '));
         if(lg.privacy)rows.push('개인정보보호책임자 '+E(lg.privacy));
         if(lg.addr)rows.push('주소 '+E(lg.addr));
-        var r4=[];if(lg.tel)r4.push('대표 전화 '+E(lg.tel));if(lg.email)r4.push('이메일 '+E(lg.email));if(r4.length)rows.push(r4.join(' · '));
-        if(lg.kakao)rows.push('고객센터 카카오톡 채널 '+E(lg.kakao));
+        var r4=[];if(lg.tel)r4.push('고객센터 '+E(lg.tel));if(lg.email)r4.push('이메일 '+E(lg.email));if(r4.length)rows.push(r4.join(' · '));
         if(lg.hosting)rows.push('호스팅 제공 '+E(lg.hosting));
         fb.innerHTML=rows.map(function(t){return '<div>'+t+'</div>';}).join('');}
       if(fcp)fcp.textContent='© '+(site.copyYear||'2026')+' '+(lg.company||'유유히 UUHEE')+'. All rights reserved.';
@@ -1671,7 +1670,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     "지금은 신청을 받지 않는 클래스입니다. 새로고침한 뒤 다시 선택해 주세요.": "This class is not open for booking. Please refresh and choose again."
   });
   /* 숫자나 어드민에서 넣은 값이 끼어 있어 통째로는 못 찾는 글 */
-  var BIZ={'상호':'Company','대표':'CEO','사업자등록번호':'Business Reg. No.','통신판매업신고':'Mail-order Reg. No.','개인정보보호책임자':'Privacy Officer','주소':'Address','대표 전화':'Tel.','이메일':'Email','고객센터 카카오톡 채널':'KakaoTalk Channel','호스팅 제공':'Hosting'};
+  var BIZ={'상호':'Company','대표':'CEO','사업자등록번호':'Business Reg. No.','통신판매업신고':'Mail-order Reg. No.','개인정보보호책임자':'Privacy Officer','주소':'Address','고객센터':'Customer Service','이메일':'Email','호스팅 제공':'Hosting'};
   var BIZ_RE=new RegExp('^('+Object.keys(BIZ).sort(function(a,b){return b.length-a.length;}).join('|')+') (.+)$');
   var I18N_RE=[
     [BIZ_RE,function(m){return m.split(' · ').map(function(x){var r=BIZ_RE.exec(x);return r?BIZ[r[1]]+' '+(tr(r[2])||r[2]):x;}).join(' · ');}],
