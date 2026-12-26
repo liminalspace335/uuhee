@@ -328,9 +328,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
           <div id="subCards" class="sub-cards"></div>
           <div class="sub-toolbar">
             <input id="subSearch" placeholder="이름·입금자명·전화번호 검색...">
-            <select id="subFStatus"><option value="0">전체 상태</option><option value="2">대기</option><option value="3">확정</option><option value="4">완료</option><option value="8">오류</option><option value="9">초과</option><option value="5">취소</option><option value="6">환불요청</option><option value="7">환불완료</option><option value="1">신청(예전)</option></select>
-            <select id="subFBranch"><option value="">전체 지점</option></select>
-            <div class="msel" id="subChSel"><button type="button" class="msel-b" id="subChBtn">전체 채널 ▾</button><div class="msel-m" id="subChMenu"></div></div>
+            <div class="msel" id="mf_st"><button type="button" class="msel-b">전체 상태 ▾</button><div class="msel-m"></div></div>
+            <div class="msel" id="mf_br"><button type="button" class="msel-b">전체 지점 ▾</button><div class="msel-m"></div></div>
+            <div class="msel" id="mf_ch"><button type="button" class="msel-b">전체 채널 ▾</button><div class="msel-m"></div></div>
             <input type="date" id="subFDate">
             <button class="btn ghost" id="subDateAll" data-ico="📅">전체날짜</button>
             <span style="flex:1"></span>
@@ -1306,26 +1306,32 @@ function baseRows(){
   if(SUBTAB==='group')return group.map(function(g,i){return {w:'group',i:i,row:g};});
   return apps.map(function(a,i){return {w:'apps',i:i,row:a};}).concat(group.map(function(g,i){return {w:'group',i:i,row:g};})).sort(function(x,y){return (y.row.ts||0)-(x.row.ts||0);});
 }
-function curStatus(){return +(($('#subFStatus')||{}).value||0)||0;}
 var CHANNELS=['홈페이지','직접입력','솜씨당','스마트스토어','주말토리','탈잉'];
 var CH_SHORT={'홈페이지':'HP','직접입력':'직접','스마트스토어':'스토어','주말토리':'주말'};  // 목록 칸이 좁아 3글자 넘는 건 줄여 쓴다
 function chShort(v){return CH_SHORT[v]||v||'-';}
-var CHF=[];  // 고른 채널. 비면 전부
-function curBranch(){return ($('#subFBranch')||{}).value||'';}
+// 상태·지점·채널 필터 — 여러 개 고를 수 있다. 비면 전부.
+var MF={st:[],br:[],ch:[]};
+var MF_ALL={st:'전체 상태',br:'전체 지점',ch:'전체 채널'},MF_UNIT={st:'개 상태',br:'개 지점',ch:'개 채널'};
+var MF_OPTS={st:function(){return [2,3,4,8,9,5,6,7,1].map(function(v){return [String(v),v===1?'신청(예전)':STLAB[v]];});},
+  br:function(){return (S.branches||[]).filter(function(b){return b.name;}).map(function(b){return [String(b.id),b.name];});},
+  ch:function(){return CHANNELS.map(function(x){return [x,x];});}};
+function mfLabel(k){var o=MF_OPTS[k](),n=MF[k].length;$('#mf_'+k+' .msel-b').textContent=(!n||n>=o.length?MF_ALL[k]:n===1?((o.filter(function(x){return x[0]===MF[k][0];})[0]||[])[1]||MF_ALL[k]):n+MF_UNIT[k])+' ▾';}
+function mfFill(k){var o=MF_OPTS[k]();MF[k]=MF[k].filter(function(v){return o.some(function(x){return x[0]===v;});});
+  $('#mf_'+k+' .msel-m').innerHTML=o.map(function(x){return '<label><input type="checkbox" value="'+esc(x[0])+'"'+(MF[k].indexOf(x[0])>-1?' checked':'')+'> '+esc(x[1])+'</label>';}).join('');mfLabel(k);}
 function curSearch(){return ((($('#subSearch')||{}).value)||'').trim().toLowerCase();}
 function curDate(){return (($('#subFDate')||{}).value)||'';}
 function dateOk(o,d){if(!d)return true;var r=o.row;if(o.w==='apps')return (r.date||'')===d;return r.ts?ymd(new Date(r.ts))===d:false;}
-function populateBranchFilter(){var sel=$('#subFBranch');if(!sel)return;var cur=sel.value;var bl=(S.branches||[]).filter(function(b){return b.name;});sel.innerHTML='<option value="">전체 지점</option>'+bl.map(function(b){return '<option value="'+esc(b.id)+'"'+(String(b.id)===String(cur)?' selected':'')+'>'+esc(b.name)+'</option>';}).join('');}
+function populateBranchFilter(){if($('#mf_br'))mfFill('br');}
 function renderCards(base){var c={};for(var k=0;k<=ST_MAX;k++)c[k]=0;base.forEach(function(o){c[0]++;c[(o.row.status||1)]++;});
   var defs=[['전체',0],['대기',2],['확정',3],['완료',4],['오류',8],['초과',9],['취소',5],['환불요청',6],['환불완료',7]];
   if($('#subCards'))$('#subCards').innerHTML=defs.map(function(d){return '<div class="scard"><div class="l">'+d[0]+'</div><div class="v">'+c[d[1]]+'</div></div>';}).join('');
 }
 function renderSubs(){
   var box=$('#subsTable');if(!box)return;populateBranchFilter();
-  var base=baseRows();var st=curStatus(),br=curBranch(),q=curSearch(),d=curDate();
-  var scoped=base.filter(function(o){var r=o.row;if(br&&String(r.branchId||'')!==String(br))return false;if(q){if((((r.name||'')+' '+(r.depositor||'')+' '+(r.phone||'')).toLowerCase()).indexOf(q)<0)return false;}if(!dateOk(o,d))return false;if(CHF.length&&CHF.indexOf(r.channel||'홈페이지')<0)return false;return true;});
+  var base=baseRows();var q=curSearch(),d=curDate();
+  var scoped=base.filter(function(o){var r=o.row;if(MF.br.length&&MF.br.indexOf(String(r.branchId||''))<0)return false;if(q){if((((r.name||'')+' '+(r.depositor||'')+' '+(r.phone||'')).toLowerCase()).indexOf(q)<0)return false;}if(!dateOk(o,d))return false;if(MF.ch.length&&MF.ch.indexOf(r.channel||'홈페이지')<0)return false;return true;});
   renderCards(scoped);
-  var list=scoped.filter(function(o){var r=o.row;if(st&&(r.status||1)!==st)return false;return true;});
+  var list=scoped.filter(function(o){var r=o.row;if(MF.st.length&&MF.st.indexOf(String(r.status||1))<0)return false;return true;});
   if($('#subCount'))$('#subCount').textContent='총 '+list.length+'건';
   var head,rowf;
   if(SUBTAB==='group'){
@@ -1344,15 +1350,14 @@ function renderSubs(){
 }
 $$('#subTabs .subtab').forEach(function(t){t.addEventListener('click',function(){$$('#subTabs .subtab').forEach(function(x){x.classList.remove('active');});t.classList.add('active');SUBTAB=t.dataset.st;renderSubs();});});
 ['subSearch'].forEach(function(id){var el=$('#'+id);if(el)el.addEventListener('input',renderSubs);});
-['subFStatus','subFBranch','subFDate'].forEach(function(id){var el=$('#'+id);if(el)el.addEventListener('change',renderSubs);});
+['subFDate'].forEach(function(id){var el=$('#'+id);if(el)el.addEventListener('change',renderSubs);});
 // 예전엔 날짜 필터 기본값이 '오늘'이라서, 신청 데이터가 있어도 희망일이 오늘이 아니면
 // 신청관리 목록에서 안 보이는 혼란이 있었음. 기본값을 '전체'로 바꿔 모든 신청이 먼저 보이게 함.
-$('#subChMenu').innerHTML=CHANNELS.map(function(x){return '<label><input type="checkbox" value="'+esc(x)+'"> '+esc(x)+'</label>';}).join('');
-$('#subChBtn').addEventListener('click',function(e){e.stopPropagation();$('#subChSel').classList.toggle('open');});
-$('#subChMenu').addEventListener('click',function(e){e.stopPropagation();});
-$('#subChMenu').addEventListener('change',function(){CHF=$$('#subChMenu input:checked').map(function(x){return x.value;});
-  $('#subChBtn').textContent=(!CHF.length||CHF.length===CHANNELS.length?'전체 채널':CHF.length===1?CHF[0]:CHF.length+'개 채널')+' ▾';renderSubs();});
-document.addEventListener('click',function(){var el=$('#subChSel');if(el)el.classList.remove('open');});
+['st','br','ch'].forEach(function(k){var box=$('#mf_'+k);mfFill(k);
+  box.querySelector('.msel-b').addEventListener('click',function(e){e.stopPropagation();var was=box.classList.contains('open');$$('.sub-toolbar .msel.open').forEach(function(x){x.classList.remove('open');});if(!was)box.classList.add('open');});
+  box.querySelector('.msel-m').addEventListener('click',function(e){e.stopPropagation();});
+  box.querySelector('.msel-m').addEventListener('change',function(){MF[k]=$$('#mf_'+k+' input:checked').map(function(x){return x.value;});mfLabel(k);renderSubs();});});
+document.addEventListener('click',function(){$$('.sub-toolbar .msel.open').forEach(function(x){x.classList.remove('open');});});
 $('#subDateAll')&&$('#subDateAll').addEventListener('click',function(){var el=$('#subFDate');if(el)el.value='';renderSubs();});
 document.addEventListener('change',function(e){if(e.target.id==='subAll'){$$('#subsTable .subck').forEach(function(c){c.checked=e.target.checked;});}});
 function checkedPicks(){return $$('#subsTable .subck:checked').map(function(c){return {w:c.dataset.w,i:+c.dataset.i};});}
