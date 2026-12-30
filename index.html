@@ -1841,11 +1841,13 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       var ppl=modal.querySelector('input[data-field="people"]');if(ppl)ppl.value='2';data.people='2';
       if(preset){data.class=preset;data.classId='';var cl=modal.querySelector('.opt-list[data-field="class"]');if(cl)cl.querySelectorAll('.opt').forEach(function(o){var on=o.dataset.val===preset;o.classList.toggle('sel',on);if(on)data.classId=o.dataset.cid||'';});}
       step=1;render();};
-    const closeModal=()=>{modal.classList.remove('open');document.body.style.overflow='';if(location.hash==='#apply')history.replaceState(null,'',location.pathname+location.search);};
+    const WANT_APPLY=function(){return location.hash==='#apply'||/[?&]apply(=|&|$)/.test(location.search);};
+    const closeModal=()=>{modal.classList.remove('open');document.body.style.overflow='';if(WANT_APPLY())history.replaceState(null,'',location.pathname);};
     document.querySelectorAll('[data-open-apply]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();openModal(b.getAttribute('data-aclass')||'');}));
-    // 고객에게 보내는 바로가기: .../uuhee/#apply 로 들어오면 신청창을 바로 연다.
+    // 고객에게 보내는 바로가기: .../uuhee/?apply (또는 #apply) 로 들어오면 신청창을 바로 연다.
+    // ?apply 를 권장: 메신저 인앱 브라우저가 # 뒤를 버리는 경우가 있고, 예전 캐시 페이지도 피한다.
     // setTimeout: 아래에서 정의되는 닫기 버튼·단계 정보가 다 준비된 뒤에 열어야 한다
-    if(location.hash==='#apply')setTimeout(function(){openModal('');},0);
+    if(WANT_APPLY())setTimeout(function(){openModal('');},0);
     document.getElementById('modalClose').addEventListener('click',closeModal);
     var _mcm=document.getElementById('modalCloseM');if(_mcm)_mcm.addEventListener('click',closeModal);
     var _rs=document.getElementById('railSteps');
