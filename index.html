@@ -367,6 +367,7 @@ video,img{dynamic-range-limit:standard}
 .am-close{width:36px;height:36px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.8);font-size:16px;color:var(--ink-soft);cursor:pointer;line-height:1}
 .am-close:hover{background:#fff;color:var(--ink)}
 .am-close-abs{position:absolute;top:22px;right:22px;z-index:3}
+.am-rail .am-lang{align-self:flex-start;margin-top:14px}.am-mhead .am-lang{margin-left:auto}
 .modal.am .step-label{font-size:10px;letter-spacing:.24em;color:var(--coord);text-transform:none;margin-bottom:0}
 .modal.am .step-q{margin-top:8px;margin-bottom:22px;font-size:26px;font-weight:400;letter-spacing:-.02em;line-height:1.25;padding-right:48px}
 .am-foot{margin-top:auto;padding-top:16px;display:flex;justify-content:flex-end;gap:10px;flex:none}
@@ -1278,11 +1279,12 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     <div class="modal am" role="dialog" aria-modal="true">
       <aside class="am-rail">
         <div class="am-brand"><b>유유히</b><i></i><span>클래스 신청</span></div>
+        <div class="lang am-lang"><button type="button" data-lang="ko" class="active">KO</button><button type="button" data-lang="en">EN</button></div>
         <div class="rail-steps" id="railSteps"></div>
         <div class="rail-amt"><div><span class="k">결제 예상금액</span><span class="v" id="railAmt">-</span></div></div>
       </aside>
       <div class="am-main">
-        <div class="am-mhead"><div class="am-brand"><b>유유히</b><i></i><span>클래스 신청</span></div><button class="am-close" id="modalCloseM" aria-label="close">×</button></div>
+        <div class="am-mhead"><div class="am-brand"><b>유유히</b><i></i><span>클래스 신청</span></div><div class="lang am-lang"><button type="button" data-lang="ko" class="active">KO</button><button type="button" data-lang="en">EN</button></div><button class="am-close" id="modalCloseM" aria-label="close">×</button></div>
       <div class="modal-body am-body">
         <div class="modal-step" data-step="2"><div class="step-label">STEP 2 / 6</div><div class="step-q">방문할 지점을 선택해 주세요.</div>
           <div class="opt-list" data-field="branch"><div class="opt" data-val="홍대"><div><div class="ti">유유히 홍대</div><div class="de">마포구 양화로18안길 36</div></div></div><div class="opt" data-val="성수"><div><div class="ti">유유히 성수</div><div class="de">성동구 서울숲9길 5</div></div></div></div>
@@ -1722,8 +1724,8 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     }
   }
   document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>{
-    document.querySelectorAll('.lang button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
-    var lg=b.getAttribute('data-lang')||'ko';try{localStorage.setItem('uuhee_lang',lg);}catch(e){}applyI18n(lg);}));
+    var lg=b.getAttribute('data-lang')||'ko';
+    document.querySelectorAll('.lang button').forEach(x=>x.classList.toggle('active',x.getAttribute('data-lang')===lg)); /* 머리말·신청창의 KO/EN을 함께 맞춘다 */try{localStorage.setItem('uuhee_lang',lg);}catch(e){}applyI18n(lg);}));
   (function(){var lg='ko';try{lg=localStorage.getItem('uuhee_lang')||'ko';}catch(e){}if(lg==='en'){document.querySelectorAll('.lang button').forEach(function(x){x.classList.toggle('active',x.getAttribute('data-lang')==='en');});applyI18n('en');}})();
 
   /* ---------- 공통 opt-list 선택 ---------- */
