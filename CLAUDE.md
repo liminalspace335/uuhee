@@ -34,7 +34,9 @@ node --check /tmp/_check_0.js && node --check /tmp/_check_1.js
 ```bash
 supabase functions deploy send-kakao --use-api
 supabase functions deploy admin-accounts --use-api
+supabase functions deploy gyg-sync --use-api --no-verify-jwt
 ```
+`gyg-sync` takes GetYourGuide booking/cancel mails from the Apps Script in `gyg-sync/Code.gs` (runs in uuheess@gmail.com, every 5 min) and inserts status-3 `GetYourGuide` rows with `source='gyg'`, `ext_ref`=GYG ref. It checks the `GYG_SYNC_SECRET` header instead of a JWT. `supabase-migration-gyg-sync.sql` adds the columns and exempts `source='gyg'` from the capacity trigger; re-running `supabase-migration-booking-guard.sql` drops that exemption, so re-run the gyg file after it.
 `--use-api` bundles server-side without needing local Docker.
 
 **Run a SQL migration**: there is no migration runner. Paste the relevant `supabase-migration-*.sql` file into the Supabase Dashboard → SQL Editor → Run. The user runs these themselves; never assume one has been applied without confirming.
