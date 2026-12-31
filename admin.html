@@ -1057,7 +1057,8 @@ if(S.photos&&S.photos.length){if((S.space&&S.space.length)||(S.gallery&&S.galler
 if(window.__cloud)window.__cloud.snap(S); // 여기까지가 '이 창이 처음 읽은 값'
 // 저장한 상태. 일정(schedule·holidays)은 날짜별로 따로 저장하므로 뺀다.
 // 빈 값('', null, [], {})은 '없음'과 같게 본다. 화면이 빈 칸을 채워 넣는 것만으로 바뀐 것으로 치지 않게.
-function sKey(){return JSON.stringify(Object.assign({},S,{schedule:0,holidays:0}),function(k,v){if(v===''||v==null||(typeof v==='object'&&!Object.keys(v).length))return undefined;return v;});}
+// id 는 새 행을 저장한 뒤 서버가 채워 넣는 값이라 비교에서 뺀다(빼지 않으면 저장 직후에도 '저장 안 함'이 뜬다).
+function sKey(){return JSON.stringify(Object.assign({},S,{schedule:0,holidays:0}),function(k,v){if(k==='id'||v===''||v==null||(typeof v==='object'&&!Object.keys(v).length))return undefined;return v;});}
 var SAVED=sKey();
 function unsavedList(){var n=[];if(sKey()!==SAVED)n.push('설정');if(typeof DELQ!=='undefined'&&Object.keys(DELQ).length)n.push('신청 삭제 표시');if(typeof schedDirty==='function'&&schedDirty())n.push('클래스설정 '+schedDate);if(typeof ACCTDEL!=='undefined'&&Object.keys(ACCTDEL).length)n.push('계정 삭제 표시');return n;}
 // 버릴 때는 서버에서 다시 읽는다(새로고침). 가려던 메뉴를 열어 둔다.
