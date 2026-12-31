@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     sdate: b.date, stime: b.time, people, name: String(b.name || "GYG").slice(0, 100),
     size: "500ml " + people + "병" + (extra ? ", 300ml " + extra + "병" : ""),
     estimate: price,
-    memo: [`[GYG] 예약번호 ${ref} · GYG 결제 완료`, b.option, b.phone && `연락처 ${b.phone}`,
+    memo: [`[GYG] 예약번호 ${ref} · GYG 즉시확정 (결제는 GYG가 받음, 미결제 시 GYG가 취소 메일 발송)`, b.option, b.phone && `연락처 ${b.phone}`,
       b.language && `언어 ${b.language}`, b.price && `GYG 금액 ${b.price}`].filter(Boolean).join(" · "),
   };
   if (b.dryRun) return json({ result: "would_insert", row });
