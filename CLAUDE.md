@@ -54,7 +54,7 @@ Both pages, on load, synchronously render from whatever is cached in localStorag
 ### Schema
 Canonical schema is **`supabase-schema-columns.sql`** — run it (idempotent — safe to re-run) to get/update the full table set. Other `supabase-*스키마*.sql`/`supabase-migration-json-to-columns.sql` files are explicitly marked deprecated in their own headers; don't use them as a reference. Individual `supabase-migration-*.sql` files layer on top of the base schema (payment links, per-branch payment toggles, notification columns, RPCs, etc.) and are additive/idempotent (`add column if not exists`, `create or replace function`).
 
-Key tables: `site`/`legal` (singleton config rows, `id='uuhee'`), `branches`, `classes` + `class_branches` (many-to-many), `details` (price/size per class+branch), `slots`/`schedule`/`holidays` (booking capacity), `partners` (logo strip), `photos`/`photo_folders` (categories currently in use: `공간`, `갤러리`, `단체문의`), `applications` + `application_items`, `inquiries`, `admin_accounts`.
+Key tables: `site`/`legal` (singleton config rows, `id='uuhee'`), `branches`, `classes` + `class_branches` (many-to-many), `details` (price/size per class+branch), `slots`/`schedule`/`holidays` (booking capacity), `partners` (logo strip), `photos`/`photo_folders` (categories currently in use: `공간`, `갤러리`, `단체문의`), `applications` + `application_items`, `inquiries`, `admin_accounts`, `events` (진행중인 이벤트 팝업; `supabase-migration-events.sql`, and both `pullSettings()` treat the table as empty while it is missing).
 
 ### RLS pattern
 - "Public content" tables (site, branches, classes, photos, etc.): SELECT open to everyone, write requires `authenticated`.

@@ -77,6 +77,13 @@ create table if not exists partners (
   ord int, name text, logo text, cover boolean, link text
 );
 
+-- 진행중인 이벤트 (supabase-migration-events.sql)
+create table if not exists events (
+  id bigint generated always as identity primary key,
+  ord int, title text, title_en text, body text, body_en text, img text,
+  active boolean default true
+);
+
 -- 사진
 create table if not exists photos (
   id bigint generated always as identity primary key,
@@ -168,7 +175,7 @@ declare t text;
 begin
   foreach t in array array[
     'site','legal','branches','classes','class_branches','details','slots','partners',
-    'photos','photo_folders','schedule','holidays','concept_media'
+    'photos','photo_folders','schedule','holidays','concept_media','events'
   ] loop
     execute format('alter table %I enable row level security;', t);
     execute format('drop policy if exists "all_%s" on %I;', t, t);

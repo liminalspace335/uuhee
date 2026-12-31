@@ -462,6 +462,11 @@ html[lang="en"] .opt-list.collapsed .opt.sel::after{content:"Change"}
 .same-ck{display:inline-flex;align-items:center;gap:8px;padding:10px 0;font-size:14px;cursor:pointer}.same-ck input{width:18px;height:18px;margin:0;accent-color:var(--gold);flex:none}
 .agree-ck{display:flex}.agree-ck a,.doc-link{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .doc-body{font-size:14px;line-height:1.7;color:var(--ink-soft);overscroll-behavior:contain}
+.ev-body{overscroll-behavior:contain}.ev-item+.ev-item{margin-top:22px;padding-top:22px;border-top:1px solid var(--line)}
+.ev-item img{display:block;width:100%;height:auto;border-radius:14px;margin-bottom:14px}
+.ev-item h4{margin:0 0 6px;font-size:17px;font-weight:600;color:var(--ink)}
+.ev-desc{margin:0;white-space:pre-wrap;font-size:14px;line-height:1.7;color:var(--ink-soft)}
+.floaty-ev{font-size:19px}
 .doc-body h4{margin:20px 0 4px;font-size:15px;font-weight:600;color:var(--ink)}.doc-body h4:first-child{margin-top:0}
 .doc-body p{margin:0 0 8px}.doc-body ul{margin:0 0 8px;padding-left:18px}
 .doc-body table{width:100%;border-collapse:collapse;margin:8px 0}.doc-body th,.doc-body td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.doc-body th{font-weight:600;color:var(--ink)}
@@ -515,6 +520,7 @@ section[id],footer[id]{scroll-margin-top:63px}
   .floaty{left:0;right:0;bottom:0;flex-direction:row;align-items:center;gap:8px;padding:10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));background:rgba(248,242,232,.97);border-top:1px solid var(--line)}
   .floaty-book{flex:1 1 0;width:auto;min-width:0;height:44px;padding:0 10px;font-size:13px}
   .floaty-top{position:fixed;right:14px;bottom:76px;width:40px;height:40px;font-size:18px}
+  body.has-ev #toTop{bottom:124px}
   footer{padding-bottom:104px}}
 
 /* ===== 멀티페이지 추가 스타일 ===== */
@@ -685,7 +691,8 @@ select:not(.mfield select):not(.inq-card select){appearance:none;-webkit-appeara
     </div>
     <div style="margin-top:36px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center">
       <a href="#" class="btn" data-open-apply>클래스 신청하기</a>
-      <a href="#" class="btn ghost" data-view="classes">클래스 보기</a>
+      <a href="#" class="btn ghost" data-view="classes" id="heroClasses">클래스 보기</a>
+      <a href="#" class="btn ghost" data-open-event id="heroEvent" style="display:none">진행중인 이벤트</a>
     </div>
   </div>
 </section>
@@ -1030,13 +1037,15 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       sb.from('partners').select('*').order('ord'), sb.from('photos').select('*').order('ord'),
       sb.from('photo_folders').select('*').order('ord'), pageAll('schedule'),
       sb.from('holidays').select('*').order('id'),
-      sb.from('concept_media').select('*').order('ord'), sb.from('class_branches').select('*')
+      sb.from('concept_media').select('*').order('ord'), sb.from('class_branches').select('*'),
+      // events 표는 supabase-migration-events.sql 실행 전에는 없다 — 그때만 빈 목록으로 본다.
+      sb.from('events').select('*').order('ord').then(function(x){return x.error&&/PGRST205|42P01/.test(x.error.code||'')?{data:[],error:null}:x;})
     ]).then(function(r){
       // 하나라도 못 읽었으면 여기서 멈춘다 — 실패한 표를 '빈 표'로 알고 캐시하면 화면에서 통째로 사라진다.
       r.forEach(function(x){if(x.error)throw x.error;});
       var site=(r[0].data||[])[0], legal=(r[1].data||[])[0];
       var br=r[2].data||[],cl=r[3].data||[],de=r[4].data||[],sl=r[5].data||[],pa=r[6].data||[],ph=r[7].data||[],pf=r[8].data||[],sc=r[9].data||[],ho=r[10].data||[];
-      var cm=r[11].data||[],cb=r[12].data||[];
+      var cm=r[11].data||[],cb=r[12].data||[],ev=r[13].data||[];
       if(!site&&!legal&&!br.length&&!cl.length&&!de.length&&!sl.length&&!pa.length&&!ph.length&&!pf.length&&!sc.length&&!ho.length&&!cm.length&&!cb.length)return null;
       var S={};
       if(site)S.site={brand:s(site.brand),est:s(site.est),copyYear:s(site.copy_year),heroImg:s(site.hero_img),conceptImg:s(site.concept_img)};
@@ -1051,6 +1060,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       S.details=de.map(function(d){return {classId:d.class_id,branchId:bidOf(d),size:s(d.size),price:(d.price==null?'':String(d.price)),discountType:s(d.discount_type),discountVal:(d.discount_val==null?'':String(d.discount_val)),desc:s(d.descr),descEn:s(d.desc_en)};});
       S.slots=sl.map(function(x){return {classId:x.class_id,branchId:bidOf(x),time:s(x.stime),cap:(x.cap==null?'':String(x.cap))};});
       S.partners=pa.map(function(p){return {name:s(p.name),logo:s(p.logo),cover:!!p.cover,order:p.ord,link:s(p.link)};});
+      S.events=ev.filter(function(e){return e.active!==false;}).map(function(e){return {order:e.ord,title:s(e.title),titleEn:s(e.title_en),body:s(e.body),bodyEn:s(e.body_en),img:s(e.img)};});
       S.photos=ph.map(function(p){return {img:s(p.img),category:s(p.category),folder:s(p.folder),title:s(p.title),desc:s(p.descr),cover:!!p.cover,order:p.ord,link:s(p.link)};});
       S.photoFolders=pf.map(function(f){return {category:s(f.category),name:s(f.name),order:f.ord};});
       var sd={};sc.forEach(function(x){var k=bidOf(x)+'|'+s(x.sdate);(sd[k]=sd[k]||[]).push({classId:x.class_id,time:s(x.stime),cap:(x.cap==null?'':String(x.cap))});});S.schedule=sd;
@@ -1216,6 +1226,12 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       <div class="modal-head"><div class="t" id="docTitle"></div><button class="modal-close" type="button" id="docClose" aria-label="close">×</button></div>
       <div class="modal-body doc-body" id="docBody" tabindex="0"></div>
     </div>
+  </div>
+  <div class="modal-overlay" id="evModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="evTitle">
+      <div class="modal-head"><div class="t" id="evTitle">진행중인 이벤트</div><button class="modal-close" type="button" id="evClose" aria-label="close">×</button></div>
+      <div class="modal-body ev-body" id="evBody"></div>
+    </div>
   </div>`;
   const FOOTER=`
   <footer id="contact">
@@ -1254,6 +1270,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     <button class="floaty-book floaty-alt" type="button" data-open-group><span class="fl-full">기업·특강·출강 문의</span><span class="fl-short">출강/기업</span></button>
     <button class="floaty-book" type="button" data-open-apply><span class="fl-full">클래스 신청</span><span class="fl-short">클래스</span></button>
     <button class="floaty-top" id="toTop" aria-label="맨 위로">↑</button>
+    <button class="floaty-top floaty-ev" id="toEvent" type="button" data-open-event aria-label="진행중인 이벤트" style="display:none">🎁</button>
   </div>`;
 
   const GROUP_MODAL=`
@@ -1641,7 +1658,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     "개인정보처리방침": "Privacy Policy",
     "취소·환불 안내": "Cancellation & Refunds",
     "희망 일정, 인원, 예산, 요청 사항 등을 남겨주세요.": "Tell us your preferred dates, group size, budget and requests.",
-    "맨 위로": "Back to top",
+    "맨 위로": "Back to top", "진행중인 이벤트": "Ongoing Events",
     "프로그램": "Program",
     "기업 · 단체 · 출강 · 특강 문의": "Corporate · Group · On-site · Special",
     "어떤 문의인가요?": "What is your inquiry about?",
@@ -1761,6 +1778,29 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
   /* ---------- 공통 opt-list 선택 ---------- */
   document.querySelectorAll('.opt-list').forEach(list=>list.querySelectorAll('.opt').forEach(opt=>opt.addEventListener('click',()=>{
     list.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));opt.classList.add('sel');})));
+
+  /* ---------- 진행중인 이벤트 팝업 (어드민 → 사이트 설정 → 이벤트) ----------
+     노출 중인 이벤트가 없으면 히어로는 '클래스 보기', 🎁 버튼은 숨긴다. */
+  (function(){
+    const m=document.getElementById('evModal');if(!m)return;
+    const E=s=>String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+    let S={};try{S=JSON.parse(localStorage.getItem('uuhee_settings')||'{}');}catch(e){}
+    const evs=(S.events||[]).filter(e=>e.title||e.body||e.img).sort((a,b)=>(+a.order||0)-(+b.order||0));
+    const on=evs.length>0,show=(id,v)=>{const el=document.getElementById(id);if(el)el.style.display=v?'':'none';};
+    show('heroEvent',on);show('heroClasses',!on);show('toEvent',on);document.body.classList.toggle('has-ev',on);
+    if(!on)return;
+    const en=v=>v?' data-en="'+E(v)+'"':'';
+    document.getElementById('evBody').innerHTML=evs.map(e=>'<article class="ev-item">'
+      +(e.img?'<img src="'+E(e.img)+'" alt="" loading="lazy" decoding="async">':'')
+      +(e.title?'<h4'+en(e.titleEn)+'>'+E(e.title)+'</h4>':'')
+      +(e.body?'<p class="ev-desc"'+en(e.bodyEn)+'>'+E(e.body)+'</p>':'')+'</article>').join('');
+    let prev='';
+    const close=()=>{if(!m.classList.contains('open'))return;m.classList.remove('open');document.body.style.overflow=prev;};
+    document.querySelectorAll('[data-open-event]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();prev=document.body.style.overflow;document.body.style.overflow='hidden';m.classList.add('open');document.getElementById('evBody').scrollTop=0;}));
+    document.getElementById('evClose').addEventListener('click',close);
+    m.addEventListener('click',e=>{if(e.target===m)close();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+  })();
 
   /* ---------- 맨 위로 ---------- */
   document.getElementById('toTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
