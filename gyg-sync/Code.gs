@@ -20,7 +20,7 @@ function parseGygMail(text) {
   var ref = (t.match(/\bGYG[A-Z0-9]{8,12}\b/) || [])[0];
   if (!ref) return null;
   var out = { ref: ref };
-  if (/was cancel+ed|has been cancel+ed/i.test(t)) out.action = 'cancel';
+  if (/was cancel+ed|has been cancel+ed|booking cancel+ed|cancel+ation of booking/i.test(t)) out.action = 'cancel';
   else if (/Number of participants/i.test(t)) out.action = 'book';
   else return null;
   if (out.action === 'cancel') return out;
@@ -39,7 +39,9 @@ function parseGygMail(text) {
   function pick(r) { return ((t.match(r) || [])[1] || '').trim(); }
   out.option = ((t.match(OPTION_RE) || [])[0] || '').trim();
   out.extra300 = Number(pick(EXTRA_RE)) || 0;
-  out.name = pick(/Main customer\s*:?\s*\n*\s*([^\n]+)/i);
+  // 한 줄로 올 때는 "이름 이메일 Phone: … Language: …" 이 이어 붙어 오므로 이메일·Phone 앞에서 자른다
+  out.name = pick(/Main customer\s*:?\s*\n*\s*([^\n]+)/i).split(/\s+\S+@\S+|\s*Phone:|\s*\|/)[0].trim();
+  out.option = out.option.replace(/[\s|*]+$/, '');
   out.phone = pick(/Phone:\s*(\+?\d[\d\s()-]{6,}\d)/i).replace(/\s+/g, '');
   out.language = pick(/\bLanguage:\s*([A-Za-z]+)/);
   var p = t.match(PRICE_RE);
@@ -73,7 +75,7 @@ function syncGygMails() {
   msgs.forEach(function (m) {
     var id = m.getId();
     if (done.indexOf(id) >= 0) return;
-    var body = m.getPlainBody(), info = parseGygMail(body);
+    var body = m.getSubject() + '\n' + m.getPlainBody(), info = parseGygMail(body);
     var other = info && info.action === 'book' && PRODUCT_KEYWORD &&
       body.replace(/\s+/g, ' ').indexOf(PRODUCT_KEYWORD) < 0;
     if (!info || other) { if (!dryRun) done.push(id); return; }
@@ -107,7 +109,7 @@ function sendOne() {
 // 메일 형식 확인: 최근 GYG 메일을 읽어 결과만 로그로 보여 준다(서버로 보내지 않음)
 function previewParse() {
   GmailApp.search('from:getyourguide.com newer_than:30d', 0, 10).forEach(function (th) {
-    th.getMessages().forEach(function (m) { Logger.log(m.getSubject() + ' → ' + JSON.stringify(parseGygMail(m.getPlainBody()))); });
+    th.getMessages().forEach(function (m) { Logger.log(m.getSubject() + ' → ' + JSON.stringify(parseGygMail(m.getSubject() + '\n' + m.getPlainBody()))); });
   });
 }
 
