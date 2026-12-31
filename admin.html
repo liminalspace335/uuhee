@@ -271,7 +271,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
       <a data-p="overview" class="active">소개</a>
       <a data-p="list">신청관리</a>
       <a data-p="calendar">예약달력</a>
-      <a data-p="notify">알림관리</a>
+      <a data-p="notify">알림/자동화 관리</a>
       <a data-p="payment">결제수단</a>
       <a data-p="schedule">클래스설정</a>
       <a data-p="settings">환경설정</a>
@@ -409,7 +409,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
       </div>
       <div class="panel" id="panel-notify">
         <div class="box">
-          <div class="row-tools"><h3 style="flex:1">알림 발송 문구</h3><span class="saved" id="notifyTogglesSaved">저장됨 ✓</span><button class="btn gold" id="saveNotify">저장</button></div>
+          <div class="row-tools"><h3 style="flex:1">알림 · 자동화</h3><span class="saved" id="notifyTogglesSaved">저장됨 ✓</span><button class="btn gold" id="saveNotify">저장</button></div>
           <div class="desc">신청 접수 시 · 예약 확정 시 고객에게 전달되는 카카오톡 안내 문구입니다. 아래 항목을 클릭하면 실제 발송되는 내용을 확인·복사할 수 있습니다. 이 화면에서는 내용을 수정할 수 없으며, 문구 변경은 솔라피(Solapi)에서 새 알림톡 템플릿을 승인받은 뒤에만 반영됩니다. 활성화 토글은 켜고 끈 뒤 저장을 눌러야 반영됩니다.</div>
           <div class="stat-grid" style="grid-template-columns:repeat(2,1fr)">
             <div class="stat">
@@ -435,6 +435,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
               <div class="v" style="font-size:16px;margin-top:10px">단체·기업 문의 접수 안내</div>
               <div class="muted" style="margin-top:6px">문의전용상품(기업 협업·단체·출강·특강) 접수 직후 전달하는 문구</div>
               <div class="row-tools" style="margin-top:14px;margin-bottom:0"><button type="button" class="btn ghost btn-sm" data-nf="inquiry">문의접수</button><span style="flex:1"></span><button type="button" class="tg" id="notifyInquiryTg" data-notifytg="inquiry">활성</button></div>
+            </div>
+            <div class="stat">
+              <div class="l">자동화 · 매일 밤 23:59</div>
+              <div class="v" style="font-size:16px;margin-top:10px">확정 → 완료 자동 변경</div>
+              <div class="muted" style="margin-top:6px">수업일 밤에 확정 건을 완료로 바꿉니다. 끄면 확정 상태로 남아 직접 완료로 바꿔야 합니다. (입금 없는 대기 → 초과는 계속 자동)</div>
+              <div class="row-tools" style="margin-top:14px;margin-bottom:0"><span style="flex:1"></span><button type="button" class="tg" id="autoCompleteTg" data-notifytg="autocomplete">활성</button></div>
             </div>
           </div>
         </div>
@@ -584,7 +590,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
       var cm=r[11].data||[],cb=r[12].data||[],ev=r[13].data||[];
       if(!site&&!legal&&!br.length&&!cl.length&&!de.length&&!sl.length&&!pa.length&&!ph.length&&!pf.length&&!sc.length&&!ho.length&&!cm.length&&!cb.length)return null;
       var S={};
-      if(site)S.site={brand:s(site.brand),est:s(site.est),copyYear:s(site.copy_year),heroImg:s(site.hero_img),conceptImg:s(site.concept_img),notifyReceiptOn:(site.notify_receipt_on!==false),notifyConfirmOn:(site.notify_confirm_on!==false),notifyInquiryOn:(site.notify_inquiry_on!==false),payTransferOn:(site.pay_transfer_on!==false),paySmartstoreOn:(site.pay_smartstore_on!==false),payOnsiteOn:(site.pay_onsite_on!==false)};
+      if(site)S.site={brand:s(site.brand),est:s(site.est),copyYear:s(site.copy_year),heroImg:s(site.hero_img),conceptImg:s(site.concept_img),notifyReceiptOn:(site.notify_receipt_on!==false),notifyConfirmOn:(site.notify_confirm_on!==false),notifyInquiryOn:(site.notify_inquiry_on!==false),autoCompleteOn:(site.auto_complete_on!==false),payTransferOn:(site.pay_transfer_on!==false),paySmartstoreOn:(site.pay_smartstore_on!==false),payOnsiteOn:(site.pay_onsite_on!==false)};
       S.conceptMedia=cm.map(function(m){return {id:m.id,url:s(m.url)};});
       if(site)S.pay={bank:s(site.pay_bank),account:s(site.pay_account),holder:s(site.pay_holder),depositAmount:(site.deposit_amount==null?'':String(site.deposit_amount))};
       if(legal)S.legal={company:s(legal.company),ceo:s(legal.ceo),bizno:s(legal.bizno),mailorder:s(legal.mailorder),privacy:s(legal.privacy),addr:s(legal.addr),tel:s(legal.tel),email:s(legal.email),kakao:s(legal.kakao),hosting:s(legal.hosting),termsUrl:s(legal.terms_url),privacyUrl:s(legal.privacy_url),refundUrl:s(legal.refund_url)};
@@ -669,7 +675,7 @@ window.UUHEE_SB={url:'https://ybfwnmgnledlumppfjbh.supabase.co',key:'sb_publisha
     var cnById=function(id){if(id==null||id==='')return '';var c=(S.classes||[]).filter(function(x){return String(x.id)===String(id);})[0];return c?c.name:'';}; // 표시/참고용 이름 캐시(매칭에는 안 씀)
     var st=S.site||{},lg=S.legal||{},pay=S.pay||{};
     return {
-      site:{one:{brand:s(st.brand),est:s(st.est),copy_year:s(st.copyYear),hero_img:noD(st.heroImg),concept_img:noD(st.conceptImg),deposit_amount:N(pay.depositAmount),pay_bank:s(pay.bank).trim(),pay_account:s(pay.account).trim(),pay_holder:s(pay.holder).trim(),notify_receipt_on:(st.notifyReceiptOn!==false),notify_confirm_on:(st.notifyConfirmOn!==false),notify_inquiry_on:(st.notifyInquiryOn!==false),pay_transfer_on:(st.payTransferOn!==false),pay_smartstore_on:(st.paySmartstoreOn!==false),pay_onsite_on:(st.payOnsiteOn!==false)}},
+      site:{one:{brand:s(st.brand),est:s(st.est),copy_year:s(st.copyYear),hero_img:noD(st.heroImg),concept_img:noD(st.conceptImg),deposit_amount:N(pay.depositAmount),pay_bank:s(pay.bank).trim(),pay_account:s(pay.account).trim(),pay_holder:s(pay.holder).trim(),notify_receipt_on:(st.notifyReceiptOn!==false),notify_confirm_on:(st.notifyConfirmOn!==false),notify_inquiry_on:(st.notifyInquiryOn!==false),auto_complete_on:(st.autoCompleteOn!==false),pay_transfer_on:(st.payTransferOn!==false),pay_smartstore_on:(st.paySmartstoreOn!==false),pay_onsite_on:(st.payOnsiteOn!==false)}},
       legal:{one:{company:s(lg.company),ceo:s(lg.ceo),bizno:s(lg.bizno),mailorder:s(lg.mailorder),privacy:s(lg.privacy),addr:s(lg.addr),tel:s(lg.tel),email:s(lg.email),kakao:s(lg.kakao),hosting:s(lg.hosting),terms_url:s(lg.termsUrl),privacy_url:s(lg.privacyUrl),refund_url:s(lg.refundUrl)}},
       branches:{list:S.branches||[],row:function(b,i){return {ord:i,name:s(b.name),name_en:s(b.nameEn),phone:s(b.phone),addr:s(b.addr),addr_en:s(b.addrEn),map:s(b.map),hours:s(b.hours),ig:s(b.ig),fb:s(b.fb),lt:s(b.lt),space_desc:s(b.spaceDesc),space_desc_en:s(b.spaceDescEn),transfer_link:s(b.transferLink),smartstore_link:s(b.smartstoreLink),pay_transfer_on:(b.payTransferOn!==false),pay_smartstore_on:(b.paySmartstoreOn!==false),pay_onsite_on:(b.payOnsiteOn!==false)};}},
       classes:{list:S.classes||[],row:function(x,i){return {ord:(x.order!=null?x.order:i),tag:s(x.tag),name:s(x.name),name_en:s(x.nameEn),descr:s(x.desc),desc_en:s(x.descEn),active:!!x.active,inquiry_only:!!x.inquiryOnly};}},
@@ -1599,7 +1605,8 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-nf]'
 function renderNotify(){
   var st=S.site||{};
   var rOn=st.notifyReceiptOn!==false,cOn=st.notifyConfirmOn!==false,iOn=st.notifyInquiryOn!==false;
-  var rt=$('#notifyReceiptTg'),ct=$('#notifyConfirmTg'),it=$('#notifyInquiryTg');
+  var rt=$('#notifyReceiptTg'),ct=$('#notifyConfirmTg'),it=$('#notifyInquiryTg'),at=$('#autoCompleteTg'),aOn=st.autoCompleteOn!==false;
+  if(at){at.classList.toggle('on',aOn);at.textContent=aOn?'활성':'비활성';}
   if(rt){rt.classList.toggle('on',rOn);rt.textContent=rOn?'활성':'비활성';}
   if(ct){ct.classList.toggle('on',cOn);ct.textContent=cOn?'활성':'비활성';}
   if(it){it.classList.toggle('on',iOn);it.textContent=iOn?'활성':'비활성';}
@@ -1607,7 +1614,7 @@ function renderNotify(){
 document.addEventListener('click',function(e){
   var b=e.target.closest('[data-notifytg]');if(!b)return;
   if(!S.site)S.site={};
-  var map={receipt:'notifyReceiptOn',confirm:'notifyConfirmOn',inquiry:'notifyInquiryOn'};
+  var map={receipt:'notifyReceiptOn',confirm:'notifyConfirmOn',inquiry:'notifyInquiryOn',autocomplete:'autoCompleteOn'};
   var k=map[b.getAttribute('data-notifytg')];if(!k)return;
   S.site[k]=!(S.site[k]!==false);
   renderNotify();
@@ -2203,7 +2210,7 @@ function renderAll(){renderOverview();renderLists();renderSite();buildTables();b
 /* ---------- 계정 관리(마스터 전용) ---------- */
 var ACCTS=[],EDIT_ACCT_EMAIL=null,acctWired=false;
 var MENU_KEYS=['list','notify','payment','schedule','settings'];
-var MENU_LABELS={list:'신청관리',notify:'알림관리',payment:'결제수단',schedule:'클래스설정',settings:'환경설정'};
+var MENU_LABELS={list:'신청관리',notify:'알림/자동화 관리',payment:'결제수단',schedule:'클래스설정',settings:'환경설정'};
 var VERB_KEYS=['view','create','update','delete'];
 var VERB_LABELS={view:'조회',create:'생성',update:'수정',delete:'삭제'};
 function callAdminAccounts(payload){

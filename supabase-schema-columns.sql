@@ -16,6 +16,7 @@ alter table site add column if not exists pay_account text;
 alter table site add column if not exists pay_holder text;
 alter table site add column if not exists pay_portone_store text;
 alter table site add column if not exists pay_portone_channel text;
+alter table site add column if not exists auto_complete_on boolean not null default true; -- 수업일 밤 확정→완료 자동 변경 (supabase-migration-daily-close.sql)
 
 -- 소개 미디어 (최대 5개, 순서 있음)
 create table if not exists concept_media (

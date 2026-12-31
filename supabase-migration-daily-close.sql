@@ -24,8 +24,9 @@ create policy deposit_checks_update on public.deposit_checks for update to authe
 
 -- ── 매일 밤 정리 ──────────────────────────────────────────────────
 --   대기 + 입금 없음 → 초과 : 신청한 날의 다음 날 23:59 까지 입금이 없거나, 수업일이 지난 건
---   확정 → 완료            : 수업일이 된 건(그날 밤 23:59 에 바뀐다)
+--   확정 → 완료            : 수업일이 된 건(그날 밤 23:59 에 바뀐다). 어드민 알림/자동화 관리에서 끌 수 있다(site.auto_complete_on)
 -- 취소·환불·오류 건은 건드리지 않는다.
+alter table public.site add column if not exists auto_complete_on boolean not null default true;
 create or replace function public.uuhee_daily_close() returns void
 language sql set search_path = public as $$
   update applications set status = 9
@@ -35,6 +36,7 @@ language sql set search_path = public as $$
           or (sdate ~ '^\d{4}-\d{2}-\d{2}$' and sdate <= to_char(now() at time zone 'Asia/Seoul', 'YYYY-MM-DD')));
   update applications set status = 4
    where status = 3
+     and coalesce((select auto_complete_on from site where id = 'uuhee'), true)
      and sdate ~ '^\d{4}-\d{2}-\d{2}$' and sdate <= to_char(now() at time zone 'Asia/Seoul', 'YYYY-MM-DD');
 $$;
 revoke execute on function public.uuhee_daily_close() from public, anon, authenticated;
