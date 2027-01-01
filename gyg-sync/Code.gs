@@ -5,8 +5,8 @@
 
 // ▼ 유유히 값
 var PRODUCT_KEYWORD = 'Korean Infused Liquor Making Class'; // GYG 상품명의 일부
-var OPTION_RE = /\b(Hongdae|Seongsu)\b[^\n]*/i;           // 옵션: Hongdae Studio Class / Seongsu Studio Class
-var EXTRA_RE = /(\d+)\s*[x×]\s*[^\n]*300\s*ml/i;           // 추가 옵션: 300 ml 추가 병 수 (메일 형식 확인 필요)
+var OPTION_RE = /\b(?:Hongdae|Seongsu)(?:\s+Studio\s+Class)?\b/i;           // 옵션: Hongdae Studio Class / Seongsu Studio Class
+var EXTRA_RE = /(\d+)\s*\*?\s*[x×]\*?\s*Extra\s*300\s*ml/i;           // 추가 옵션: "1 x Extra 300 ml bottle …" (2027-01-01 실제 메일로 확인)
 var PRICE_RE = /(?:₩|KRW)\s*([\d.,]*\d)/;                  // GYG 메일의 금액
 // ▲
 
@@ -30,11 +30,10 @@ function parseGygMail(text) {
     out.date = d[3] + '-' + pad2(MONTHS.indexOf(d[1].toLowerCase()) + 1) + '-' + pad2(d[2]);
     out.time = pad2(Number(d[4]) % 12 + (/pm/i.test(d[6]) ? 12 : 0)) + ':' + d[5];
   }
-  // "*2 x* Adults" 처럼 온다. 인원을 모두 더한다(유유히는 성인만 받는다).
-  var block = (t.match(/Number of participants([\s\S]{0,200}?)(Main customer|Tour language|Price|Add-on|Extra|$)/i) || [])[1] || '';
-  var m, re = /(\d+)\s*\*?\s*[x×](?![a-z])/gi;
+  // "1 x Adult (Age 19 - 99)" 처럼 온다. 같은 칸에 "1 x Extra 300 ml bottle"(추가 옵션)도 오므로 사람 줄만 더한다.
+  var m, re = /(\d+)\s*\*?\s*[x×]\*?\s*(?:Adults?|Child(?:ren)?|Youth|Seniors?|Students?|Participants?|Persons?|People)\b/gi;
   out.people = 0;
-  while ((m = re.exec(block))) out.people += Number(m[1]);
+  while ((m = re.exec(t))) out.people += Number(m[1]);
 
   function pick(r) { return ((t.match(r) || [])[1] || '').trim(); }
   out.option = ((t.match(OPTION_RE) || [])[0] || '').trim();
