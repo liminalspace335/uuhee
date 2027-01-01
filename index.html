@@ -241,7 +241,7 @@ section{padding:80px 0}
 .loc-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
 .loc-tabs .branch-tab{background:transparent;border:1px solid var(--line);color:var(--ink-soft);padding:9px 20px;border-radius:999px;cursor:pointer;font:inherit;font-size:13px;letter-spacing:.04em;transition:border-color .15s,color .15s,background .15s}
 .loc-tabs .branch-tab.active{background:var(--accent);color:#f4f4f2;border-color:var(--accent)}
-.loc-tabs .branch-tab:hover{border-color:var(--brass);color:var(--ink)}
+@media (hover:hover){.loc-tabs .branch-tab:not(.active):hover{border-color:var(--brass);color:var(--ink)}}  /* 선택된 탭 글씨가 배경에 묻히지 않게 */
 .map iframe{width:100%;height:100%;border:0;display:block}
 .map-links{display:flex;gap:20px;flex-wrap:wrap}
 .map-links .map-link{position:relative}
