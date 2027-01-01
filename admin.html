@@ -1317,14 +1317,15 @@ function won(v){return (v===''||v==null||isNaN(+v))?'-':('\u20a9'+Number(v).toLo
                솜씨당·주말토리·탈잉처럼 외부 플랫폼 예약은 처음부터 관리자가 직접 고른다.
    잔액결제  : 남은 금액을 실제로 받은 방법(현장결제 건에서만 보통 쓰임).
    최종결제  : 잔액결제가 있으면 그 값, 없으면 결제상태 — 즉 '이 건을 최종적으로 어떻게 받았나'. */
-var PAYM_LAB={transfer:'계좌이체',smartstore:'스마트스토어 카드결제',onsite:'현장 카드결제(예약금)',platform:'플랫폼 선결제'};
+var PAYM_LAB={transfer:'계좌이체',smartstore:'스마트스토어 카드결제',onsite:'현장 카드결제(예약금)',platform:'플랫폼 선결제',free:'무료'};
 // 외부 예약 플랫폼: 손님이 플랫폼에서 먼저 결제한다 → 결제방법 '플랫폼 선결제', 결제상태·최종결제 '카드완'
 var PLATFORMS=['솜씨당','주말토리','탈잉','Klook','KKday','GetYourGuide','Viator'];
-var PAY_ST=[['transfer_wait','입금대기'],['transfer_done','계좌완'],['deposit_wait','예약금대기'],['deposit_done','예약금 완'],['card','카드결제'],['card_done','카드완'],['store_wait','스토어대기'],['store','스토어'],['somssidang','솜씨당'],['jumaltori','주말토리'],['taling','탈잉'],['deposit_refund','예약금 환불']];
+var FREE_CH=['리뷰노트','포포몬','체험뷰','인플'];  // 체험단: 무료 2인 500ml 2병으로 채운다
+var PAY_ST=[['transfer_wait','입금대기'],['transfer_done','계좌완'],['deposit_wait','예약금대기'],['deposit_done','예약금 완'],['card','카드결제'],['card_done','카드완'],['store_wait','스토어대기'],['store','스토어'],['somssidang','솜씨당'],['jumaltori','주말토리'],['taling','탈잉'],['deposit_refund','예약금 환불'],['free','무료']];
 var BAL_ST=[['transfer_done','계좌완'],['card','카드결제'],['cash','현금'],['store','스토어']];
 function payLab(code,list){if(!code)return '';var L=(list||PAY_ST.concat(BAL_ST));for(var i=0;i<L.length;i++)if(L[i][0]===code)return L[i][1];return code;}
 function payMethodLab(code){return PAYM_LAB[code]||code||'';}
-function payStatusOf(r){if(r.payStatus)return r.payStatus;var m=r.payMethod||'';if(m==='onsite')return 'deposit_wait';if(m==='smartstore')return 'store_wait';if(m==='transfer')return 'transfer_wait';if(m==='platform')return 'card_done';return '';}
+function payStatusOf(r){if(r.payStatus)return r.payStatus;var m=r.payMethod||'';if(m==='onsite')return 'deposit_wait';if(m==='smartstore')return 'store_wait';if(m==='transfer')return 'transfer_wait';if(m==='platform')return 'card_done';if(m==='free')return 'free';return '';}
 // 예약금: 현장결제는 설정된 예약금, 그 외(계좌이체·스토어)는 예약 시 전액을 받으므로 총액이 곧 예약금이다.
 function depositOf(r){if(r.deposit!=null&&r.deposit!==''&&!isNaN(+r.deposit))return Number(r.deposit);if((r.payMethod||'')!=='onsite')return null;var est=Number(r.estimate||0)||0;var d=+((S.pay||{}).depositAmount||0)||0;return est>0?Math.min(d,est):d;}
 function balanceOf(r){var dep=depositOf(r);if(dep==null)return null;var est=Number(r.estimate||0)||0;return Math.max(est-dep,0);}
@@ -1339,8 +1340,8 @@ function paysOf(r){return (r.pays||[]).slice().sort(function(a,b){return (a.date
 function paidOf(r){return (r.pays||[]).reduce(function(t,p){return t+(p.kind==='refund'?-1:1)*(Number(p.amount)||0);},0);}
 function remainOf(r){if(!PAYS_OK)return balanceOf(r);if([5,7,9].indexOf(+r.status)>=0)return null;var est=Number(r.estimate||0)||0;return est?est-paidOf(r):null;}
 function payWord(p,amt){var m=PAYW[p.method]||p.method||'';if(!amt)return p.kind==='refund'?'환불':m;var pp=PAYP[p.purpose]?PAYP[p.purpose]+' ':'';return pp+(p.kind==='refund'?'환불('+m+') −':m+' ')+Number(p.amount||0).toLocaleString();}
-function firstPayText(r,amt){var l=paysOf(r);return l.length?payWord(l[0],amt):'';}
-function lastPayText(r,amt){return paysOf(r).slice(1).map(function(p){return payWord(p,amt);}).join(' + ');}
+function firstPayText(r,amt){var l=paysOf(r);return l.length?payWord(l[0],amt):(r.payMethod==='free'?'무료':'');}
+function lastPayText(r,amt){if(r.payMethod==='free'&&paysOf(r).length<2)return '0원';return paysOf(r).slice(1).map(function(p){return payWord(p,amt);}).join(' + ');}
 function contentText(w,r){return w==='apps'?(r.class||''):(r.type||'');}
 function detailText(w,r){if(w==='apps')return [r.branch,r.size,(r.date&&r.time)?(r.date+' '+r.time):(r.date||r.time||''),(r.people?r.people+'명':'')].filter(Boolean).join(' · ');return [r.branch,r.company,r.volume,r.msg].filter(Boolean).join(' · ');}
 function renderLists(){renderSubs();}
@@ -1349,8 +1350,8 @@ function baseRows(){
   if(SUBTAB==='group')return group.map(function(g,i){return {w:'group',i:i,row:g};});
   return apps.map(function(a,i){return {w:'apps',i:i,row:a};}).concat(group.map(function(g,i){return {w:'group',i:i,row:g};})).sort(function(x,y){return (y.row.ts||0)-(x.row.ts||0);});
 }
-var CHANNELS=['홈페이지','직접입력','솜씨당','스마트스토어','주말토리','탈잉','Klook','KKday','GetYourGuide','Viator'];
-var CH_SHORT={'홈페이지':'HP','직접입력':'직접','스마트스토어':'스토어','주말토리':'주말','Klook':'KL','KKday':'KK','GetYourGuide':'GYG','Viator':'VT'};  // 목록 칸이 좁아 3글자 넘는 건 줄여 쓴다
+var CHANNELS=['홈페이지','직접입력','솜씨당','스마트스토어','주말토리','탈잉','Klook','KKday','GetYourGuide','Viator','리뷰노트','포포몬','체험뷰','인플'];
+var CH_SHORT={'홈페이지':'HP','직접입력':'직접','스마트스토어':'스토어','주말토리':'주말','Klook':'KL','KKday':'KK','GetYourGuide':'GYG','Viator':'VT','리뷰노트':'리뷰'};  // 목록 칸이 좁아 3글자 넘는 건 줄여 쓴다
 function chShort(v){return CH_SHORT[v]||v||'-';}
 // 상태·지점·채널 필터 — 여러 개 고를 수 있다. 비면 전부.
 var MF={st:[],br:[],ch:[],bst:[],bbr:[],bch:[]};  // b- 는 예약달력
@@ -1450,9 +1451,9 @@ $('#csvApps')&&$('#csvApps').addEventListener('click',function(){download('uuhee
 $('#csvGroup')&&$('#csvGroup').addEventListener('click',function(){download('uuhee_group.csv',toCSV([['채널','유형','용량','지점','회사단체','담당자','연락처','이메일','내용','상태','메모','접수'],].concat(group.map(function(g){return [g.channel,g.type,g.volume,g.branch,g.company,g.name,g.phone,g.email,g.msg,STLAB[g.status||1],g.memo,fmt(g.ts)];}))));});
 var EW=null,EI=null,ENEW=null;
 function seSec(t){return '<div class="se-sec">'+t+'</div>';}
-function seSel(label,key,val,opts){return '<label class="se-f"><span>'+label+'</span><select data-fk="'+key+'"><option value="">-</option>'+opts.map(function(o){var v=o[0],t=o[1];return '<option value="'+esc(v)+'"'+(String(v)===String(val)?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select></label>';}
+function seSel(label,key,val,opts,noBlank){return '<label class="se-f"><span>'+label+'</span><select data-fk="'+key+'">'+(noBlank?'':'<option value="">-</option>')+opts.map(function(o){var v=o[0],t=o[1];return '<option value="'+esc(v)+'"'+(String(v)===String(val)?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select></label>';}
 function seField(label,key,val,type){val=val==null?'':val;if(type==='ta')return '<label class="se-f se-full"><span>'+label+'</span><textarea data-fk="'+key+'" rows="2">'+esc(val)+'</textarea></label>';if(type==='st')return '<label class="se-f"><span>'+label+'</span><select data-fk="status">'+stOpts(val||1)+'</select></label>';return '<label class="se-f"><span>'+label+'</span><input'+((type==='date'||type==='time')?' type="'+type+'"':'')+' data-fk="'+key+'" value="'+esc(val)+'"></label>';}
-function buildSeBody(w,r){var h=seField('상태','status',r.status||1,'st')+seSel('채널','channel',r.channel||'',CHANNELS.map(function(x){return [x,x];}));
+function buildSeBody(w,r){var h=seField('상태','status',r.status||1,'st')+seSel('채널','channel',r.channel||(EI===-1?'직접입력':'홈페이지'),CHANNELS.map(function(x){return [x,x];}),true);
   if(w==='apps'){h+=seSec('예약');h+=seSel('지점','branchId',r.branchId,branchOpts());h+=seSel('클래스','classId',r.classId,classOpts());h+=seField('날짜','date',r.date,'date');h+=seField('시간','time',r.time,'time');h+=seField('인원','people',r.people);h+=seField('용량','size',r.size);
     h+=seSec('결제');h+=seSel('결제방법','payMethod',r.payMethod||'',Object.keys(PAYM_LAB).map(function(k){return [k,PAYM_LAB[k]];}));h+=seField('결제금액(총액)','estimate',r.estimate);h+=seField('예약금 (비우면 자동)','deposit',(r.deposit==null?'':r.deposit));h+=seSel('결제상태(예약 시)','payStatus',payStatusOf(r),PAY_ST);h+=seSec('결제 내역');h+=paySecHtml(r,EI===-1);
     h+=seSec('손님');h+=seField('이름','name',r.name);h+=seField('입금자명 (비우면 이름과 동일)','depositor',r.depositor);h+=seField('연락처','phone',r.phone);h+=seField('이메일','email',r.email);h+=seField('남길 말','msg',r.msg,'ta');}
@@ -1462,7 +1463,9 @@ function openSubEdit(w,i){seDelSet(false);EW=w;EI=i;ENEW=null;var r=(w==='apps')
 function openSubEditNew(w){seDelSet(false);EW=w;EI=-1;ENEW=w==='apps'?{status:2,people:'1',payMethod:'transfer',channel:'직접입력'}:{status:1,channel:'직접입력'};  // 클래스 신청은 홈페이지와 같이 '대기'로 시작해야 입금 매칭·기한 초과가 동작한다
   $('#seBody').innerHTML=buildSeBody(w,ENEW);$('#seTitle').textContent=(w==='apps'?'클래스 신청':'단체·기업 문의')+' 추가';$('#seDelete').style.display='none';$('#seReceipt').style.display='none';$('#seConfirm').style.display='none';$('#seInquiry').style.display='none';$('#seGroupConfirm').style.display='none';$('#subEdit').style.display='flex';}
 // 상세 창에서 채널을 플랫폼으로 고르면 결제방법·결제상태를 맞춰 채운다(저장은 저장 버튼으로)
-document.addEventListener('change',function(e){var el=e.target;if(!el.matches||!el.matches('#seBody [data-fk="channel"]')||PLATFORMS.indexOf(el.value)<0)return;var pm=$('#seBody [data-fk="payMethod"]'),ps=$('#seBody [data-fk="payStatus"]');if(pm)pm.value='platform';if(ps)ps.value='card_done';});
+document.addEventListener('change',function(e){var el=e.target;if(!el.matches||!el.matches('#seBody [data-fk="channel"]'))return;var f=function(k,v){var x=$('#seBody [data-fk="'+k+'"]');if(x)x.value=v;};
+  if(PLATFORMS.indexOf(el.value)>-1){f('payMethod','platform');f('payStatus','card_done');}
+  else if(FREE_CH.indexOf(el.value)>-1){f('status',3);f('payMethod','free');f('estimate','0');f('people','2');f('size','500ml 2병');f('payStatus','free');paySumUpdate();}});
 function payRowHtml(p){p=p||{};var rf=p.kind==='refund';return '<div class="pay-r'+(rf?' refund':'')+'"'+(p.id?' data-pid="'+p.id+'"':'')+'><input type="date" data-pk="date" value="'+esc(p.date||ymd(new Date()))+'"><select data-pk="purpose"><option value="">-</option>'+Object.keys(PAYP).map(function(k){return '<option value="'+k+'"'+(p.purpose===k?' selected':'')+'>'+PAYP[k]+'</option>';}).join('')+'</select><select data-pk="kind"><option value="pay"'+(rf?'':' selected')+'>결제</option><option value="refund"'+(rf?' selected':'')+'>환불</option></select><select data-pk="method">'+Object.keys(PAYW).map(function(k){return '<option value="'+k+'"'+(p.method===k?' selected':'')+'>'+PAYW[k]+'</option>';}).join('')+'</select><input data-pk="amount" inputmode="numeric" placeholder="금액" value="'+esc(p.amount==null?'':p.amount)+'"><input data-pk="memo" placeholder="메모 (선택)" value="'+esc(p.memo||'')+'"><button type="button" class="btn-link" data-paydel title="이 줄 지우기 — 저장을 눌러야 반영">✕</button></div>';}
 function paySecHtml(r,isNew){if(isNew)return '<div class="se-pays muted">결제 내역은 이 건을 저장한 뒤 입력할 수 있습니다.</div>';if(!PAYS_OK)return '<div class="se-pays muted">결제 내역을 쓰려면 supabase-migration-payments.sql 을 먼저 실행해 주세요.</div>';
   return '<div class="se-pays" id="sePays"><div class="pay-r pay-h"><span>날짜</span><span>방법</span><span>상태</span><span>수단</span><span>금액</span><span>메모</span><span></span></div><div id="payRows">'+paysOf(r).map(payRowHtml).join('')+'</div><div class="row-tools" style="margin:0;flex-wrap:wrap"><button type="button" class="btn ghost btn-sm" data-payadd="pay">+ 결제 추가</button><button type="button" class="btn ghost btn-sm" data-payadd="refund">+ 환불 추가</button><span style="flex:1"></span><span class="pay-sum" id="paySum"></span></div></div>';}
