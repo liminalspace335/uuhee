@@ -50,6 +50,7 @@ Deno.serve(async (req) => {
   const price = Number(String(b.price || "").replace(/[^\d]/g, "")) || null;
   const row = {
     source: "gyg", ext_ref: ref, channel: "GetYourGuide", status: BOOKED, lang: "en",
+    pay_method: "platform", pay_status: "card_done", // 플랫폼 선결제 · 카드완 (admin.html PAYM_LAB / PAY_ST)
     branch_id: branchId, branch: br?.name || "", class_id: CLASS_ID, cls: cl?.name || "",
     sdate: b.date, stime: b.time, people, name: String(b.name || "GYG").slice(0, 100),
     size: "500ml " + people + "병" + (extra ? ", 300ml " + extra + "병" : ""),

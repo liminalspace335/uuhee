@@ -1310,12 +1310,14 @@ function won(v){return (v===''||v==null||isNaN(+v))?'-':('\u20a9'+Number(v).toLo
                솜씨당·주말토리·탈잉처럼 외부 플랫폼 예약은 처음부터 관리자가 직접 고른다.
    잔액결제  : 남은 금액을 실제로 받은 방법(현장결제 건에서만 보통 쓰임).
    최종결제  : 잔액결제가 있으면 그 값, 없으면 결제상태 — 즉 '이 건을 최종적으로 어떻게 받았나'. */
-var PAYM_LAB={transfer:'계좌이체',smartstore:'스마트스토어 카드결제',onsite:'현장 카드결제(예약금)'};
-var PAY_ST=[['transfer_wait','입금대기'],['transfer_done','계좌완'],['deposit_wait','예약금대기'],['deposit_done','예약금 완'],['card','카드결제'],['store_wait','스토어대기'],['store','스토어'],['somssidang','솜씨당'],['jumaltori','주말토리'],['taling','탈잉'],['deposit_refund','예약금 환불']];
+var PAYM_LAB={transfer:'계좌이체',smartstore:'스마트스토어 카드결제',onsite:'현장 카드결제(예약금)',platform:'플랫폼 선결제'};
+// 외부 예약 플랫폼: 손님이 플랫폼에서 먼저 결제한다 → 결제방법 '플랫폼 선결제', 결제상태·최종결제 '카드완'
+var PLATFORMS=['솜씨당','주말토리','탈잉','Klook','KKday','GetYourGuide','Viator'];
+var PAY_ST=[['transfer_wait','입금대기'],['transfer_done','계좌완'],['deposit_wait','예약금대기'],['deposit_done','예약금 완'],['card','카드결제'],['card_done','카드완'],['store_wait','스토어대기'],['store','스토어'],['somssidang','솜씨당'],['jumaltori','주말토리'],['taling','탈잉'],['deposit_refund','예약금 환불']];
 var BAL_ST=[['transfer_done','계좌완'],['card','카드결제'],['cash','현금'],['store','스토어']];
 function payLab(code,list){if(!code)return '';var L=(list||PAY_ST.concat(BAL_ST));for(var i=0;i<L.length;i++)if(L[i][0]===code)return L[i][1];return code;}
 function payMethodLab(code){return PAYM_LAB[code]||code||'';}
-function payStatusOf(r){if(r.payStatus)return r.payStatus;var m=r.payMethod||'';if(m==='onsite')return 'deposit_wait';if(m==='smartstore')return 'store_wait';if(m==='transfer')return 'transfer_wait';return '';}
+function payStatusOf(r){if(r.payStatus)return r.payStatus;var m=r.payMethod||'';if(m==='onsite')return 'deposit_wait';if(m==='smartstore')return 'store_wait';if(m==='transfer')return 'transfer_wait';if(m==='platform')return 'card_done';return '';}
 // 예약금: 현장결제는 설정된 예약금, 그 외(계좌이체·스토어)는 예약 시 전액을 받으므로 총액이 곧 예약금이다.
 function depositOf(r){if(r.deposit!=null&&r.deposit!==''&&!isNaN(+r.deposit))return Number(r.deposit);if((r.payMethod||'')!=='onsite')return null;var est=Number(r.estimate||0)||0;var d=+((S.pay||{}).depositAmount||0)||0;return est>0?Math.min(d,est):d;}
 function balanceOf(r){var dep=depositOf(r);if(dep==null)return null;var est=Number(r.estimate||0)||0;return Math.max(est-dep,0);}
@@ -1440,6 +1442,8 @@ function buildSeBody(w,r){var h=seField('상태','status',r.status||1,'st')+seSe
 function openSubEdit(w,i){seDelSet(false);EW=w;EI=i;ENEW=null;var r=(w==='apps')?apps[i]:group[i];if(!r)return;$('#seBody').innerHTML=buildSeBody(w,r);SE0=seVals();$('#seTitle').textContent=(w==='apps'?'클래스 신청':'단체·기업 문의')+' 수정';$('#seDelete').style.display='';var st=S.site||{};$('#seReceipt').style.display=(w==='apps'&&st.notifyReceiptOn!==false)?'':'none';$('#seConfirm').style.display=(w==='apps'&&st.notifyConfirmOn!==false)?'':'none';$('#seInquiry').style.display=(w==='group'&&st.notifyInquiryOn!==false)?'':'none';$('#seGroupConfirm').style.display=(w==='group'&&st.notifyConfirmOn!==false)?'':'none';$('#subEdit').style.display='flex';}
 function openSubEditNew(w){seDelSet(false);EW=w;EI=-1;ENEW=w==='apps'?{status:2,people:'1',payMethod:'transfer',channel:'직접입력'}:{status:1,channel:'직접입력'};  // 클래스 신청은 홈페이지와 같이 '대기'로 시작해야 입금 매칭·기한 초과가 동작한다
   $('#seBody').innerHTML=buildSeBody(w,ENEW);$('#seTitle').textContent=(w==='apps'?'클래스 신청':'단체·기업 문의')+' 추가';$('#seDelete').style.display='none';$('#seReceipt').style.display='none';$('#seConfirm').style.display='none';$('#seInquiry').style.display='none';$('#seGroupConfirm').style.display='none';$('#subEdit').style.display='flex';}
+// 상세 창에서 채널을 플랫폼으로 고르면 결제방법·결제상태를 맞춰 채운다(저장은 저장 버튼으로)
+document.addEventListener('change',function(e){var el=e.target;if(!el.matches||!el.matches('#seBody [data-fk="channel"]')||PLATFORMS.indexOf(el.value)<0)return;var pm=$('#seBody [data-fk="payMethod"]'),ps=$('#seBody [data-fk="payStatus"]');if(pm)pm.value='platform';if(ps)ps.value='card_done';});
 function closeSubEdit(){seDelSet(false);$('#subEdit').style.display='none';EW=null;EI=null;ENEW=null;}
 var SE0={};  // 상세 창을 열었을 때의 칸 값. 저장할 때 이것과 달라진 칸만 보낸다.
 function seVals(){var o={};$$('#seBody [data-fk]').forEach(function(el){var k=el.getAttribute('data-fk');o[k]=(k==='status')?(+el.value||1):el.value;});return o;}
