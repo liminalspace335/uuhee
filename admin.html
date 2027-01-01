@@ -265,7 +265,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
 .btn.gold:hover{background:var(--brass);color:#fff}
 .btn:not(.ghost):not(.gold):hover{opacity:.9}
 .subtab{cursor:pointer;transition:border-color .15s,color .15s,background .15s}
-.subtab:hover{border-color:var(--brass);color:var(--ink)}
+@media (hover:hover){.subtab:not(.active):hover{border-color:var(--brass);color:var(--ink)}}  /* 휴대폰은 누른 뒤 hover가 남아 선택된 검은 탭 글씨가 묻혔다 */
 .tg{cursor:pointer}
 </style>
 </head>
