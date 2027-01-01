@@ -144,7 +144,13 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .lg-f input{width:100%}
 @media(max-width:760px){.lg-grid{grid-template-columns:1fr}}
 .sub-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:8px 0 14px}
-.scard{border:1px solid var(--line);border-radius:6px;padding:9px 11px;background:#fff}
+.scard{border:1px solid var(--line);border-radius:6px;padding:9px 11px;background:#fff;cursor:pointer;transition:border-color .15s}
+.scard:hover{border-color:var(--brass)}
+.scard.on{background:var(--dark);border-color:var(--dark);color:#fff}.scard.on .l{color:rgba(255,255,255,.7)}
+.sub-pager{display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap;margin-top:12px}
+.sub-pager button{border:1px solid var(--line);background:#fff;border-radius:4px;padding:5px 10px;font-size:12px;cursor:pointer;min-width:32px}
+.sub-pager button.on{background:var(--dark);color:#fff;border-color:var(--dark)}
+.sub-pager button:disabled{opacity:.4;cursor:default}
 .scard .l{font-size:11px;color:var(--ink-soft)}.scard .v{font-size:19px;font-weight:700;margin-top:2px}
 .sub-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}  /* 넘치면 줄바꿈 — 가로 스크롤은 채널 메뉴를 잘라 먹는다 */
 .sub-toolbar #subSearch{flex:1;min-width:150px}
@@ -345,15 +351,17 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
             <div class="msel" id="mf_ch"><button type="button" class="msel-b">전체 채널 ▾</button><div class="msel-m"></div></div>
             <input type="date" id="subFDate">
             <button class="btn ghost" id="subDateAll" data-ico="📅">전체날짜</button>
+            <select id="subPer" title="한 번에 볼 개수"><option value="50">50개</option><option value="100">100개</option><option value="150">150개</option></select>
             <span style="flex:1"></span>
             <button class="btn ghost" id="subTodo" data-ico="!">확인할 일</button>
             <button class="btn ghost" id="bulkApply" data-ico="⇄">상태변경</button>
             <button class="btn ghost" id="bulkNotify" data-ico="✉">안내</button>
             <button class="btn ghost" id="subAdd" data-ico="＋">+ 추가</button>
-            <button class="del" id="bulkDel" data-ico="✕">삭제</button><button class="btn ghost" id="subUndo" style="display:none">삭제 취소</button><button class="btn gold" id="subSave" style="display:none">저장</button>
+            <button class="del" id="bulkDel" data-ico="✕">삭제</button><button class="btn ghost" id="subLoad" data-ico="⌕">조회</button><button class="btn ghost" id="subUndo" style="display:none">삭제 취소</button><button class="btn gold" id="subSave" style="display:none">저장</button>
             <span class="muted" id="subCount" style="margin-left:6px"></span>
           </div>
           <div class="tbl-wrap" id="subsTable"></div>
+          <div class="sub-pager" id="subPager"></div>
           <div class="amodal-ov" id="subEdit" style="display:none">
             <div class="amodal">
               <div class="amodal-h"><b id="seTitle">수정</b><button type="button" id="seClose" class="amodal-x">×</button></div>
@@ -1374,15 +1382,24 @@ function dateOk(o,d){if(!d)return true;var r=o.row;if(o.w==='apps')return (r.dat
 function populateBranchFilter(){if($('#mf_br'))mfFill('br');}
 function renderCards(base){var c={};for(var k=0;k<=ST_MAX;k++)c[k]=0;base.forEach(function(o){c[0]++;c[(o.row.status||1)]++;});
   var defs=[['전체',0],['대기',2],['확정',3],['완료',4],['오류',8],['초과',9],['취소',5],['환불요청',6],['환불완료',7]];
-  if($('#subCards'))$('#subCards').innerHTML=defs.map(function(d){return '<div class="scard"><div class="l">'+d[0]+'</div><div class="v">'+c[d[1]]+'</div></div>';}).join('');
+  var on=MF.st.length===1?+MF.st[0]:(MF.st.length?-1:0);
+  if($('#subCards'))$('#subCards').innerHTML=defs.map(function(d){return '<div class="scard'+(d[1]===on?' on':'')+'" data-card="'+d[1]+'"><div class="l">'+d[0]+'</div><div class="v">'+c[d[1]]+'</div></div>';}).join('');
 }
+var SUBPER=50,SUBPAGE=1,SUBKEY='';
 function renderSubs(){
   var box=$('#subsTable');if(!box)return;populateBranchFilter();
   var base=baseRows();var q=curSearch(),d=curDate();
   var scoped=base.filter(function(o){var r=o.row;if(MF.br.length&&MF.br.indexOf(String(r.branchId||''))<0)return false;if(q){if((((r.name||'')+' '+(r.depositor||'')+' '+(r.phone||'')).toLowerCase()).indexOf(q)<0)return false;}if(!dateOk(o,d))return false;if(MF.ch.length&&MF.ch.indexOf(r.channel||'홈페이지')<0)return false;return true;});
   renderCards(scoped);
   var list=scoped.filter(function(o){var r=o.row;if(MF.st.length&&MF.st.indexOf(String(r.status||1))<0)return false;return true;});
-  if($('#subCount'))$('#subCount').textContent='총 '+list.length+'건';
+  // 50·100·150개씩 나눠 보여준다. 필터·검색·탭이 바뀌면 1쪽으로.
+  var key=JSON.stringify([SUBTAB,MF.st,MF.br,MF.ch,q,d]);if(key!==SUBKEY){SUBKEY=key;SUBPAGE=1;}
+  var pages=Math.max(1,Math.ceil(list.length/SUBPER));if(SUBPAGE>pages)SUBPAGE=pages;
+  var from=(SUBPAGE-1)*SUBPER,all=list.length;list=list.slice(from,from+SUBPER);
+  if($('#subCount'))$('#subCount').textContent='총 '+all+'건'+(all>SUBPER?' · '+(from+1)+'–'+(from+list.length):'');
+  if($('#subPager')){var pb=function(n,t,dis){return '<button type="button" data-page="'+n+'"'+(n===SUBPAGE&&!t?' class="on"':'')+(dis?' disabled':'')+'>'+(t||n)+'</button>';},h='';
+    if(pages>1){h+=pb(SUBPAGE-1,'‹ 이전',SUBPAGE===1);for(var pg=1;pg<=pages;pg++){if(pg===1||pg===pages||Math.abs(pg-SUBPAGE)<=2)h+=pb(pg);else if(Math.abs(pg-SUBPAGE)===3)h+='<span class="muted">…</span>';}h+=pb(SUBPAGE+1,'다음 ›',SUBPAGE===pages);}
+    $('#subPager').innerHTML=h;}
   var head,rowf;
   if(SUBTAB==='group'){
     head='<th style="width:90px">유형</th><th style="width:96px">지점</th><th style="width:150px">회사/단체</th><th style="width:90px">담당자</th><th style="width:124px">연락처</th><th style="width:80px">용량</th><th style="width:240px">내용</th>';
@@ -1409,6 +1426,9 @@ $$('#subTabs .subtab').forEach(function(t){t.addEventListener('click',function()
   box.querySelector('.msel-m').addEventListener('change',function(){MF[k]=$$('#mf_'+k+' input:checked').map(function(x){return x.value;});mfLabel(k);if(k.length===3)renderBkCal();else renderSubs();});});
 document.addEventListener('click',function(){$$('.msel.open').forEach(function(x){x.classList.remove('open');});});
 $('#subDateAll')&&$('#subDateAll').addEventListener('click',function(){var el=$('#subFDate');if(el)el.value='';renderSubs();});
+$('#subCards')&&$('#subCards').addEventListener('click',function(e){var c=e.target.closest('[data-card]');if(!c)return;var v=+c.dataset.card;MF.st=v?[String(v)]:[];mfFill('st');renderSubs();});
+$('#subPager')&&$('#subPager').addEventListener('click',function(e){var b=e.target.closest('[data-page]');if(!b||b.disabled)return;SUBPAGE=+b.dataset.page;renderSubs();$('#subsTable').scrollIntoView({block:'start'});});
+$('#subLoad')&&$('#subLoad').addEventListener('click',function(){SUBPER=+$('#subPer').value||50;SUBPAGE=1;renderSubs();});
 document.addEventListener('change',function(e){if(e.target.id==='subAll'){$$('#subsTable .subck').forEach(function(c){c.checked=e.target.checked;});}});
 function checkedPicks(){return $$('#subsTable .subck:checked').map(function(c){return {w:c.dataset.w,i:+c.dataset.i};});}
 function checkedRecs(){return $$('#subsTable .subck:checked').map(function(c){var w=c.dataset.w,i=+c.dataset.i;var rec=(w==='apps')?apps[i]:group[i];return {w:w,rec:rec};}).filter(function(x){return x.rec;});}
