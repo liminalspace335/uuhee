@@ -215,6 +215,12 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .amodal-f{display:flex;align-items:center;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
 .se-f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--ink-soft)}
 .se-f.se-full{grid-column:1/-1}
+.se-pays{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;font-size:12px}
+.pay-r{display:grid;grid-template-columns:132px 70px 84px 100px minmax(0,1fr) 22px;gap:6px;align-items:center;margin-bottom:6px}
+.pay-r input,.pay-r select{width:100%;min-width:0;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:7px 8px;color:var(--ink)}
+.pay-r.refund [data-pk="amount"]{color:#b3412e}
+.pay-sum{color:var(--ink-soft)}
+@media(max-width:640px){.pay-r{grid-template-columns:1fr 1fr 1fr}.pay-r [data-pk="memo"]{grid-column:1/3}}
 .se-f input,.se-f select,.se-f textarea{width:100%;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:9px 10px;color:var(--ink)}
 .subrow{cursor:pointer}.subrow:hover{background:#faf8f4}
 .stbadge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap}
@@ -1322,6 +1328,17 @@ function payStatusOf(r){if(r.payStatus)return r.payStatus;var m=r.payMethod||'';
 function depositOf(r){if(r.deposit!=null&&r.deposit!==''&&!isNaN(+r.deposit))return Number(r.deposit);if((r.payMethod||'')!=='onsite')return null;var est=Number(r.estimate||0)||0;var d=+((S.pay||{}).depositAmount||0)||0;return est>0?Math.min(d,est):d;}
 function balanceOf(r){var dep=depositOf(r);if(dep==null)return null;var est=Number(r.estimate||0)||0;return Math.max(est-dep,0);}
 function finalPayOf(r){return r.balanceMethod||payStatusOf(r)||'';}
+/* ---------- 결제 내역 (application_payments, supabase-migration-payments.sql) ----------
+   한 예약에서 받은 돈·돌려준 돈을 한 줄씩 적는다. 목록의 최초결제 = 첫 줄, 최종결제 = 나머지 줄(방법만, 금액은 칸에 마우스를 올리거나 상세에서).
+   결제상태가 '완'이 되면 첫 줄은 DB 트리거가 자동으로 만든다. */
+var PAYW={transfer:'계좌',card:'카드',cash:'현금',store:'스토어',platform:'플랫폼'};
+var PAYS_OK=true;  // 테이블이 있는지(SQL 실행 전이면 false — 예전 잔액 계산으로 보여 준다)
+function paysOf(r){return (r.pays||[]).slice().sort(function(a,b){return (a.date<b.date?-1:a.date>b.date?1:0)||((a.id||0)-(b.id||0));});}
+function paidOf(r){return (r.pays||[]).reduce(function(t,p){return t+(p.kind==='refund'?-1:1)*(Number(p.amount)||0);},0);}
+function remainOf(r){if(!PAYS_OK)return balanceOf(r);if([5,7,9].indexOf(+r.status)>=0)return null;var est=Number(r.estimate||0)||0;return est?est-paidOf(r):null;}
+function payWord(p,amt){var m=PAYW[p.method]||p.method||'';var w=p.kind==='refund'?'환불'+(amt?'('+m+')':''):m;return amt?w+' '+(p.kind==='refund'?'−':'')+Number(p.amount||0).toLocaleString():w;}
+function firstPayText(r,amt){var l=paysOf(r);return l.length?payWord(l[0],amt):'';}
+function lastPayText(r,amt){return paysOf(r).slice(1).map(function(p){return payWord(p,amt);}).join(' + ');}
 function contentText(w,r){return w==='apps'?(r.class||''):(r.type||'');}
 function detailText(w,r){if(w==='apps')return [r.branch,r.size,(r.date&&r.time)?(r.date+' '+r.time):(r.date||r.time||''),(r.people?r.people+'명':'')].filter(Boolean).join(' · ');return [r.branch,r.company,r.volume,r.msg].filter(Boolean).join(' · ');}
 function renderLists(){renderSubs();}
@@ -1366,8 +1383,8 @@ function renderSubs(){
     head='<th style="width:90px">유형</th><th style="width:96px">지점</th><th style="width:150px">회사/단체</th><th style="width:90px">담당자</th><th style="width:124px">연락처</th><th style="width:80px">용량</th><th style="width:240px">내용</th>';
     rowf=function(r){return '<td>'+esc(r.type||'')+'</td><td>'+esc(r.branch||'')+'</td><td>'+esc(r.company||'')+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(r.volume||'-')+'</td><td class="cdetail">'+esc(r.msg||'')+'</td>';};
   } else if(SUBTAB==='class'){
-    head='<th style="width:100px">희망일</th><th style="width:62px">시간</th><th style="width:84px">이름</th><th style="width:84px">입금자명</th><th style="width:124px">연락처</th><th style="width:96px">지점</th><th style="width:150px">클래스</th><th style="width:104px">용량</th><th style="width:52px">인원</th><th style="width:104px">결제방법</th><th style="width:88px">결제금액</th><th style="width:80px">예약금</th><th style="width:80px">잔액</th><th style="width:88px">결제상태</th><th style="width:88px">잔액결제</th><th style="width:88px">최종결제</th>';
-    rowf=function(r){return '<td>'+esc(r.date||'')+'</td><td>'+esc(r.time||'')+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.depositor||'-')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(r.branch||'')+'</td><td class="cell">'+esc(r.class||'')+'</td><td>'+esc(sizeLab(r.size))+'</td><td>'+esc(r.people||'')+'</td><td>'+esc(payMethodLab(r.payMethod)||'-')+'</td><td class="mono">'+won(r.estimate)+'</td><td class="mono">'+won(depositOf(r))+'</td><td class="mono">'+won(balanceOf(r))+'</td><td>'+esc(payLab(payStatusOf(r))||'-')+'</td><td>'+esc(payLab(r.balanceMethod)||'-')+'</td><td>'+esc(payLab(finalPayOf(r))||'-')+'</td>';};
+    head='<th style="width:100px">희망일</th><th style="width:62px">시간</th><th style="width:84px">이름</th><th style="width:84px">입금자명</th><th style="width:124px">연락처</th><th style="width:96px">지점</th><th style="width:150px">클래스</th><th style="width:104px">용량</th><th style="width:52px">인원</th><th style="width:104px">결제방법</th><th style="width:88px">결제금액</th><th style="width:80px">예약금</th><th style="width:80px">남은금액</th><th style="width:88px">결제상태</th><th style="width:88px">최초결제</th><th style="width:110px">최종결제</th>';
+    rowf=function(r){return '<td>'+esc(r.date||'')+'</td><td>'+esc(r.time||'')+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.depositor||'-')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(r.branch||'')+'</td><td class="cell">'+esc(r.class||'')+'</td><td>'+esc(sizeLab(r.size))+'</td><td>'+esc(r.people||'')+'</td><td>'+esc(payMethodLab(r.payMethod)||'-')+'</td><td class="mono">'+won(r.estimate)+'</td><td class="mono">'+won(depositOf(r))+'</td><td class="mono">'+won(remainOf(r))+'</td><td>'+esc(payLab(payStatusOf(r))||'-')+'</td><td title="'+esc(firstPayText(r,true))+'">'+esc(firstPayText(r)||'-')+'</td><td title="'+esc(lastPayText(r,true))+'">'+esc(lastPayText(r)||'-')+'</td>';};
   } else {
     head='<th style="width:84px">구분</th><th style="width:84px">이름</th><th style="width:124px">연락처</th><th style="width:240px">내용</th><th style="width:240px">상세</th>';
     rowf=function(r,w){return '<td>'+(w==='apps'?'클래스':'단체·기업')+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(contentText(w,r))+'</td><td class="cdetail">'+esc(detailText(w,r))+'</td>';};
@@ -1427,7 +1444,7 @@ $('#subSave')&&$('#subSave').addEventListener('click',function(){var keys=Object
     if(n<keys.length){toast('삭제 실패','failed');alert((keys.length-n)+'건은 삭제되지 않았습니다. 이미 지워졌거나 로그인이 만료되었을 수 있습니다.');}else toast(n+'건을 삭제했습니다');
   }).catch(function(e){toast('삭제 실패','failed');alert('서버에 반영되지 않았습니다: '+((e&&e.message)||e));}).then(function(){b.disabled=false;return refreshSubmissionsFromCloud();});});
 $('#subAdd')&&$('#subAdd').addEventListener('click',function(){openSubEditNew(SUBTAB==='group'?'group':'apps');});
-$('#csvApps')&&$('#csvApps').addEventListener('click',function(){download('uuhee_class_apps.csv',toCSV([['채널','지점','클래스','용량','날짜','시간','인원','이름','입금자명','연락처','이메일','남길 말','결제방법','결제금액','예약금','잔액','결제상태','잔액결제','최종결제','상태','메모','접수'],].concat(apps.map(function(a){return [a.channel,a.branch,a.class,sizeLab(a.size),a.date,a.time,a.people,a.name,a.depositor,a.phone,a.email,a.msg,payMethodLab(a.payMethod),a.estimate,depositOf(a),balanceOf(a),payLab(payStatusOf(a)),payLab(a.balanceMethod),payLab(finalPayOf(a)),STLAB[a.status||1],a.memo,fmt(a.ts)];}))));});
+$('#csvApps')&&$('#csvApps').addEventListener('click',function(){download('uuhee_class_apps.csv',toCSV([['채널','지점','클래스','용량','날짜','시간','인원','이름','입금자명','연락처','이메일','남길 말','결제방법','결제금액','예약금','받은금액','남은금액','결제상태','최초결제','최종결제','상태','메모','접수'],].concat(apps.map(function(a){return [a.channel,a.branch,a.class,sizeLab(a.size),a.date,a.time,a.people,a.name,a.depositor,a.phone,a.email,a.msg,payMethodLab(a.payMethod),a.estimate,depositOf(a),(PAYS_OK?paidOf(a):''),remainOf(a),payLab(payStatusOf(a)),firstPayText(a,true),lastPayText(a,true),STLAB[a.status||1],a.memo,fmt(a.ts)];}))));});
 $('#csvGroup')&&$('#csvGroup').addEventListener('click',function(){download('uuhee_group.csv',toCSV([['채널','유형','용량','지점','회사단체','담당자','연락처','이메일','내용','상태','메모','접수'],].concat(group.map(function(g){return [g.channel,g.type,g.volume,g.branch,g.company,g.name,g.phone,g.email,g.msg,STLAB[g.status||1],g.memo,fmt(g.ts)];}))));});
 var EW=null,EI=null,ENEW=null;
 function seSec(t){return '<div class="se-sec">'+t+'</div>';}
@@ -1435,15 +1452,37 @@ function seSel(label,key,val,opts){return '<label class="se-f"><span>'+label+'</
 function seField(label,key,val,type){val=val==null?'':val;if(type==='ta')return '<label class="se-f se-full"><span>'+label+'</span><textarea data-fk="'+key+'" rows="2">'+esc(val)+'</textarea></label>';if(type==='st')return '<label class="se-f"><span>'+label+'</span><select data-fk="status">'+stOpts(val||1)+'</select></label>';return '<label class="se-f"><span>'+label+'</span><input'+((type==='date'||type==='time')?' type="'+type+'"':'')+' data-fk="'+key+'" value="'+esc(val)+'"></label>';}
 function buildSeBody(w,r){var h=seField('상태','status',r.status||1,'st')+seSel('채널','channel',r.channel||'',CHANNELS.map(function(x){return [x,x];}));
   if(w==='apps'){h+=seSec('예약');h+=seSel('지점','branchId',r.branchId,branchOpts());h+=seSel('클래스','classId',r.classId,classOpts());h+=seField('날짜','date',r.date,'date');h+=seField('시간','time',r.time,'time');h+=seField('인원','people',r.people);h+=seField('용량','size',r.size);
-    h+=seSec('결제');h+=seSel('결제방법','payMethod',r.payMethod||'',Object.keys(PAYM_LAB).map(function(k){return [k,PAYM_LAB[k]];}));h+=seField('결제금액(총액)','estimate',r.estimate);h+=seField('예약금 (비우면 자동)','deposit',(r.deposit==null?'':r.deposit));h+=seSel('결제상태(예약 시)','payStatus',payStatusOf(r),PAY_ST);h+=seSel('잔액결제방법','balanceMethod',r.balanceMethod||'',BAL_ST);
+    h+=seSec('결제');h+=seSel('결제방법','payMethod',r.payMethod||'',Object.keys(PAYM_LAB).map(function(k){return [k,PAYM_LAB[k]];}));h+=seField('결제금액(총액)','estimate',r.estimate);h+=seField('예약금 (비우면 자동)','deposit',(r.deposit==null?'':r.deposit));h+=seSel('결제상태(예약 시)','payStatus',payStatusOf(r),PAY_ST);h+=seSec('결제 내역');h+=paySecHtml(r,EI===-1);
     h+=seSec('손님');h+=seField('이름','name',r.name);h+=seField('입금자명 (비우면 이름과 동일)','depositor',r.depositor);h+=seField('연락처','phone',r.phone);h+=seField('이메일','email',r.email);h+=seField('남길 말','msg',r.msg,'ta');}
   else{h+=seSec('문의');h+=seField('유형','type',r.type);h+=seField('신청 용량','volume',r.volume);h+=seSel('지점','branchId',r.branchId,branchOpts());h+=seField('회사/단체','company',r.company);h+=seField('담당자','name',r.name);h+=seField('연락처','phone',r.phone);h+=seField('이메일','email',r.email);h+=seField('문의 내용','msg',r.msg,'ta');}
   h+=seSec('메모');h+=seField('메모','memo',r.memo,'ta');return h;}
-function openSubEdit(w,i){seDelSet(false);EW=w;EI=i;ENEW=null;var r=(w==='apps')?apps[i]:group[i];if(!r)return;$('#seBody').innerHTML=buildSeBody(w,r);SE0=seVals();$('#seTitle').textContent=(w==='apps'?'클래스 신청':'단체·기업 문의')+' 수정';$('#seDelete').style.display='';var st=S.site||{};$('#seReceipt').style.display=(w==='apps'&&st.notifyReceiptOn!==false)?'':'none';$('#seConfirm').style.display=(w==='apps'&&st.notifyConfirmOn!==false)?'':'none';$('#seInquiry').style.display=(w==='group'&&st.notifyInquiryOn!==false)?'':'none';$('#seGroupConfirm').style.display=(w==='group'&&st.notifyConfirmOn!==false)?'':'none';$('#subEdit').style.display='flex';}
+function openSubEdit(w,i){seDelSet(false);EW=w;EI=i;ENEW=null;var r=(w==='apps')?apps[i]:group[i];if(!r)return;$('#seBody').innerHTML=buildSeBody(w,r);SE0=seVals();SEP0=paysOf(r).map(function(p){return Object.assign({},p);});paySumUpdate();$('#seTitle').textContent=(w==='apps'?'클래스 신청':'단체·기업 문의')+' 수정';$('#seDelete').style.display='';var st=S.site||{};$('#seReceipt').style.display=(w==='apps'&&st.notifyReceiptOn!==false)?'':'none';$('#seConfirm').style.display=(w==='apps'&&st.notifyConfirmOn!==false)?'':'none';$('#seInquiry').style.display=(w==='group'&&st.notifyInquiryOn!==false)?'':'none';$('#seGroupConfirm').style.display=(w==='group'&&st.notifyConfirmOn!==false)?'':'none';$('#subEdit').style.display='flex';}
 function openSubEditNew(w){seDelSet(false);EW=w;EI=-1;ENEW=w==='apps'?{status:2,people:'1',payMethod:'transfer',channel:'직접입력'}:{status:1,channel:'직접입력'};  // 클래스 신청은 홈페이지와 같이 '대기'로 시작해야 입금 매칭·기한 초과가 동작한다
   $('#seBody').innerHTML=buildSeBody(w,ENEW);$('#seTitle').textContent=(w==='apps'?'클래스 신청':'단체·기업 문의')+' 추가';$('#seDelete').style.display='none';$('#seReceipt').style.display='none';$('#seConfirm').style.display='none';$('#seInquiry').style.display='none';$('#seGroupConfirm').style.display='none';$('#subEdit').style.display='flex';}
 // 상세 창에서 채널을 플랫폼으로 고르면 결제방법·결제상태를 맞춰 채운다(저장은 저장 버튼으로)
 document.addEventListener('change',function(e){var el=e.target;if(!el.matches||!el.matches('#seBody [data-fk="channel"]')||PLATFORMS.indexOf(el.value)<0)return;var pm=$('#seBody [data-fk="payMethod"]'),ps=$('#seBody [data-fk="payStatus"]');if(pm)pm.value='platform';if(ps)ps.value='card_done';});
+function payRowHtml(p){p=p||{};var rf=p.kind==='refund';return '<div class="pay-r'+(rf?' refund':'')+'"'+(p.id?' data-pid="'+p.id+'"':'')+'><input type="date" data-pk="date" value="'+esc(p.date||ymd(new Date()))+'"><select data-pk="kind"><option value="pay"'+(rf?'':' selected')+'>결제</option><option value="refund"'+(rf?' selected':'')+'>환불</option></select><select data-pk="method">'+Object.keys(PAYW).map(function(k){return '<option value="'+k+'"'+(p.method===k?' selected':'')+'>'+PAYW[k]+'</option>';}).join('')+'</select><input data-pk="amount" inputmode="numeric" placeholder="금액" value="'+esc(p.amount==null?'':p.amount)+'"><input data-pk="memo" placeholder="메모 (선택)" value="'+esc(p.memo||'')+'"><button type="button" class="btn-link" data-paydel title="이 줄 지우기 — 저장을 눌러야 반영">✕</button></div>';}
+function paySecHtml(r,isNew){if(isNew)return '<div class="se-pays muted">결제 내역은 이 건을 저장한 뒤 입력할 수 있습니다.</div>';if(!PAYS_OK)return '<div class="se-pays muted">결제 내역을 쓰려면 supabase-migration-payments.sql 을 먼저 실행해 주세요.</div>';
+  return '<div class="se-pays" id="sePays"><div id="payRows">'+paysOf(r).map(payRowHtml).join('')+'</div><div class="row-tools" style="margin:0;flex-wrap:wrap"><button type="button" class="btn ghost btn-sm" data-payadd="pay">+ 결제 추가</button><button type="button" class="btn ghost btn-sm" data-payadd="refund">+ 환불 추가</button><span style="flex:1"></span><span class="pay-sum" id="paySum"></span></div></div>';}
+function payRowsNow(){return $$('#payRows .pay-r').map(function(el){var g=function(k){return el.querySelector('[data-pk="'+k+'"]').value;};return {id:el.dataset.pid?+el.dataset.pid:null,date:g('date'),kind:g('kind'),method:g('method'),amount:g('amount').replace(/[^\d]/g,''),memo:g('memo').trim()};});}
+function paySumUpdate(){var s=$('#paySum');if(!s)return;var est=Number((($('#seBody [data-fk="estimate"]')||{}).value)||0)||0;var paid=payRowsNow().reduce(function(t,p){return t+(p.kind==='refund'?-1:1)*(Number(p.amount)||0);},0);s.textContent='총액 '+won(est)+' · 받은 금액 '+won(paid)+' · 남은 금액 '+won(est-paid);}
+document.addEventListener('click',function(e){var a=e.target.closest('[data-payadd]');if(a){var box=$('#payRows');if(!box)return;var rf=a.dataset.payadd==='refund';var est=Number((($('#seBody [data-fk="estimate"]')||{}).value)||0)||0;var left=est-payRowsNow().reduce(function(t,p){return t+(p.kind==='refund'?-1:1)*(Number(p.amount)||0);},0);
+  box.insertAdjacentHTML('beforeend',payRowHtml({kind:rf?'refund':'pay',method:rf?'transfer':'card',amount:(!rf&&left>0)?left:''}));paySumUpdate();return;}
+  var d=e.target.closest('[data-paydel]');if(d){d.closest('.pay-r').remove();paySumUpdate();}});
+document.addEventListener('input',function(e){var t=e.target;if(!(t.closest&&(t.closest('#sePays')||t.matches('#seBody [data-fk="estimate"]'))))return;var row=t.closest('.pay-r');if(row&&t.dataset.pk==='kind')row.classList.toggle('refund',t.value==='refund');paySumUpdate();});
+// 저장할 때: 이 창에서 바꾼 줄만 고치고, 새 줄만 넣고, 이 창에서 지운 줄만 지운다(다른 곳에서 넣은 줄을 지우지 않도록).
+var SEP0=[];
+function payOps(){if(!$('#payRows'))return null;var now=payRowsNow();if(now.some(function(p){return !(+p.amount>0)||!p.date;}))return {error:'결제 내역의 날짜와 금액을 확인해 주세요.'};
+  var ops={ins:[],upd:[],del:[]},left={};SEP0.forEach(function(p){left[p.id]=p;});
+  now.forEach(function(p){var row={paid_on:p.date,kind:p.kind,method:p.method,amount:+p.amount,memo:p.memo||null};if(!p.id){ops.ins.push(row);return;}var o=left[p.id];delete left[p.id];
+    if(o&&(o.date!==p.date||o.kind!==p.kind||o.method!==p.method||+o.amount!==+p.amount||(o.memo||'')!==p.memo))ops.upd.push([p.id,row]);});
+  ops.del=Object.keys(left).map(Number);return ops;}
+function payOpsCount(o){return o&&!o.error?o.ins.length+o.upd.length+o.del.length:0;}
+function runPayOps(appId,o){if(!payOpsCount(o))return Promise.resolve();var T=function(){return window.__sb.from('application_payments');},jobs=[];
+  if(o.del.length)jobs.push(T().delete().in('id',o.del).eq('application_id',appId));
+  o.upd.forEach(function(u){jobs.push(T().update(u[1]).eq('id',u[0]).eq('application_id',appId));});
+  if(o.ins.length)jobs.push(T().insert(o.ins.map(function(x){return Object.assign({application_id:appId},x);})));
+  return Promise.all(jobs).then(function(rs){var er=rs.filter(function(x){return x.error;})[0];if(er)throw er.error;});}
 function closeSubEdit(){seDelSet(false);$('#subEdit').style.display='none';EW=null;EI=null;ENEW=null;}
 var SE0={};  // 상세 창을 열었을 때의 칸 값. 저장할 때 이것과 달라진 칸만 보낸다.
 function seVals(){var o={};$$('#seBody [data-fk]').forEach(function(el){var k=el.getAttribute('data-fk');o[k]=(k==='status')?(+el.value||1):el.value;});return o;}
@@ -1473,8 +1512,15 @@ function saveSubEdit(){if(EW==null)return;if(SEDEL)return delSaved();var w=EW,tb
   var now=seVals(),chg={};Object.keys(now).forEach(function(k){if(now[k]!==SE0[k])chg[k]=now[k];});
   var before=payloadOf(w,r),next=payloadOf(w,Object.assign({},r,chg)),patch={};
   Object.keys(next).forEach(function(c){if(next[c]!==before[c])patch[c]=next[c];});
-  if(!Object.keys(patch).length){toast('바뀐 내용이 없습니다');closeSubEdit();return;}
-  var btn=$('#seSave');btn.disabled=true;
+  var po=(w==='apps')?payOps():null;if(po&&po.error){alert(po.error);return;}
+  var btn=$('#seSave');
+  if(!Object.keys(patch).length){
+    if(!payOpsCount(po)){toast('바뀐 내용이 없습니다');closeSubEdit();return;}
+    btn.disabled=true;runPayOps(r.id,po).then(function(){toast('저장되었습니다');closeSubEdit();return refreshSubmissionsFromCloud();})
+      .catch(function(e){toast('저장 실패','failed');alert('저장 실패: '+((e&&e.message)||e));}).then(function(){btn.disabled=false;});
+    return;
+  }
+  btn.disabled=true;
   window.__sb.from(tbl).select('*').eq('id',r.id).maybeSingle().then(function(q){
     if(q.error)throw q.error;
     if(!q.data)throw new Error('이 건을 찾을 수 없습니다. 이미 삭제되었거나 로그인이 만료되었을 수 있습니다.');
@@ -1482,7 +1528,8 @@ function saveSubEdit(){if(EW==null)return;if(SEDEL)return delSaved();var w=EW,tb
     var cur=payloadOf(w,w==='apps'?rowApp(q.data):rowGroup(q.data));
     var clash=Object.keys(patch).filter(function(c){return COL_LAB[c]&&cur[c]!==before[c]&&cur[c]!==patch[c];});
     if(clash.length&&!confirm('이 창을 여신 뒤에 다른 곳에서 먼저 바뀐 항목이 있습니다.\n\n'+clash.map(function(c){return '· '+COL_LAB[c]+' : '+(c==='status'?STLAB[cur[c]]:c==='pay_status'||c==='balance_method'?payLab(cur[c]):c==='pay_method'?payMethodLab(cur[c]):(cur[c]==null?'':cur[c]));}).join('\n')+'\n\n지금 입력하신 값으로 덮어쓸까요?'))return;
-    return window.__sb.from(tbl).update(patch).eq('id',r.id).select('id').then(function(res){
+    // 결제 내역을 먼저 넣는다 — 결제상태를 '완'으로 바꾸면서 줄도 적었으면 DB가 첫 줄을 또 만들지 않게.
+    return runPayOps(r.id,po).then(function(){return window.__sb.from(tbl).update(patch).eq('id',r.id).select('id');}).then(function(res){
       if(res.error)throw res.error;
       if(!res.data.length)throw new Error('서버에 반영되지 않았습니다. 로그인이 만료되었을 수 있으니 다시 로그인해 주세요.');
       toast('저장되었습니다');closeSubEdit();return refreshSubmissionsFromCloud();
@@ -2434,16 +2481,17 @@ $('#subTodo').addEventListener('click',function(){showTodo(true);});
 
 /* 모든 정의 이후 — 기존 로그인 세션이 있으면 게이트 없이 자동 진입, 없으면 로그인 게이트 표시 */
 var str=function(v){return v==null?'':String(v);};
-function rowApp(a,qty){var s=str;return {id:a.id,channel:s(a.channel),status:(a.status||1),memo:s(a.memo),branch:s(a.branch),class:s(a.cls),size:s(a.size),date:s(a.sdate),time:s(a.stime),people:(a.people==null?'':String(a.people)),name:s(a.name),depositor:s(a.depositor),phone:fmtPhone(s(a.phone)),email:s(a.email),msg:s(a.msg),estimate:a.estimate,payMethod:s(a.pay_method),deposit:a.deposit,payStatus:s(a.pay_status),balanceMethod:s(a.balance_method),classId:a.class_id,branchId:a.branch_id,kakaoNotice:(a.kakao_notice==null?null:+a.kakao_notice),qty:qty||null,ts:a.created_at?Date.parse(a.created_at):Date.now()};}
+function rowApp(a,qty,pays){var s=str;return {pays:pays||[],id:a.id,channel:s(a.channel),status:(a.status||1),memo:s(a.memo),branch:s(a.branch),class:s(a.cls),size:s(a.size),date:s(a.sdate),time:s(a.stime),people:(a.people==null?'':String(a.people)),name:s(a.name),depositor:s(a.depositor),phone:fmtPhone(s(a.phone)),email:s(a.email),msg:s(a.msg),estimate:a.estimate,payMethod:s(a.pay_method),deposit:a.deposit,payStatus:s(a.pay_status),balanceMethod:s(a.balance_method),classId:a.class_id,branchId:a.branch_id,kakaoNotice:(a.kakao_notice==null?null:+a.kakao_notice),qty:qty||null,ts:a.created_at?Date.parse(a.created_at):Date.now()};}
 function rowGroup(g){var s=str;return {id:g.id,channel:s(g.channel),branchId:g.branch_id,status:(g.status||1),memo:s(g.memo),type:s(g.itype),volume:s(g.volume),branch:s(g.branch),company:s(g.company),name:s(g.name),phone:fmtPhone(s(g.phone)),email:s(g.email),size:s(g.isize),msg:s(g.msg),kakaoNotice:(g.kakao_notice==null?null:+g.kakao_notice),ts:g.created_at?Date.parse(g.created_at):Date.now()};}
 function refreshSubmissionsFromCloud(){
   if(!window.__sb)return;
   var s=function(v){return v==null?'':String(v);};
-  return Promise.all([window.__sb.from('applications').select('*').order('id'),window.__sb.from('inquiries').select('*').order('id'),window.__sb.from('application_items').select('*')]).then(function(r){
+  return Promise.all([window.__sb.from('applications').select('*').order('id'),window.__sb.from('inquiries').select('*').order('id'),window.__sb.from('application_items').select('*'),window.__sb.from('application_payments').select('*').order('id')]).then(function(r){
     if(r[0].error||r[1].error){console.warn('subs load',r[0].error||r[1].error);return;}
+    PAYS_OK=!r[3].error;var paysBy={};(r[3].data||[]).forEach(function(p){(paysBy[p.application_id]=paysBy[p.application_id]||[]).push({id:p.id,date:s(p.paid_on),kind:s(p.kind),method:s(p.method),amount:Number(p.amount),memo:s(p.memo),src:s(p.src)});});
     var itemsBy={};(r[2].data||[]).forEach(function(it){var k=it.application_id;(itemsBy[k]=itemsBy[k]||{})[s(it.size)]=it.qty;});
     var openId=(EW&&EI>=0)?((EW==='apps'?apps:group)[EI]||{}).id:null;
-    apps=(r[0].data||[]).map(function(a){return rowApp(a,itemsBy[a.id]);});
+    apps=(r[0].data||[]).map(function(a){return rowApp(a,itemsBy[a.id],paysBy[a.id]);});
     group=(r[1].data||[]).map(rowGroup);
     // 상세 창은 목록의 '몇 번째'로 건을 가리킨다 — 목록이 바뀌면 다른 사람 건을 가리킬 수 있어 id로 다시 찾는다.
     if(openId!=null){var ix=(EW==='apps'?apps:group).findIndex(function(x){return x.id===openId;});if(ix<0)closeSubEdit();else EI=ix;}
