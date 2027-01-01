@@ -126,7 +126,9 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .bk-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .bk-row{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px}
 .bk-row.dim{opacity:.55}
-.bk-row .t{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bk-row .t{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:8px}
+.bk-row .t .nm{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bkDayBody .subtabs{margin-bottom:12px}
 .bk-row .tm{font-weight:700;font-size:14px}
 .bk-row .sub{font-size:12px;color:var(--ink-soft);margin-top:6px;line-height:1.7}
 .cal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -2106,15 +2108,23 @@ function renderBkCal(){
     return '<span><i style="background:'+stColor(k)+'"></i>'+STLAB[k]+'</span>';}).join('')
     || '<span>이 달에는 예약이 없습니다.</span>';
 }
+var BKBR=null;
 function openBkDay(ds){
   var rows=bkList(ds);if(!rows.length)return;
   var people=rows.reduce(function(n,a){return n+(parseInt(a.people||'0',10)||0);},0);
   $('#bkDayTitle').textContent=ds+' · '+rows.length+'건 · '+people+'명';
-  $('#bkDayBody').innerHTML=rows.map(function(a){
+  // 지점별 탭 — 한 장에 섞여 헷갈리지 않게. 고른 지점은 다음 날짜를 열어도 유지한다.
+  var bo=(S.branches||[]).map(function(b){return brShort({branch:b.name});}),brs=[];
+  rows.forEach(function(a){var k=brShort(a);if(brs.indexOf(k)<0)brs.push(k);});brs.sort(function(x,y){return bo.indexOf(x)-bo.indexOf(y);});
+  if(brs.indexOf(BKBR)<0)BKBR=brs[0];
+  var tabs='<div class="subtabs">'+brs.map(function(k){var r=rows.filter(function(a){return brShort(a)===k;});var pp=r.reduce(function(n,a){return n+(parseInt(a.people||'0',10)||0);},0);
+    return '<button type="button" class="subtab'+(k===BKBR?' active':'')+'" data-bkbr="'+esc(k)+'" data-bkds="'+ds+'">'+esc(k)+' '+r.length+'건 · '+pp+'명</button>';}).join('')+'</div>';
+  rows=rows.filter(function(a){return brShort(a)===BKBR;});
+  $('#bkDayBody').innerHTML=tabs+rows.map(function(a){
     var dim=([5,7,9].indexOf(+(a.status||1))>-1)?' dim':'';   // 취소·환불완료·초과는 흐리게
     return '<div class="bk-row'+dim+'">'
       +'<div class="t"><span class="tm">'+esc(a.time||'-')+'</span>'
-      +'<span><b class="bk-br">'+esc(brShort(a))+'</b> '+esc(a.name||'')+' · '+esc(a.people||'')+'명</span>'
+      +'<span class="nm" title="'+esc(a.name||'')+'">'+esc(a.name||'')+' · '+esc(a.people||'')+'명</span>'
       +stBadge(a.status)+'</div>'
       +'<div class="sub">'+esc(a.class||'')+' · '+esc(sizeLab(a.size))+'<br>'
       +(a.depositor&&a.depositor!==a.name?'입금자 '+esc(a.depositor)+' · ':'')+esc(a.phone||'')+' · '+won(a.estimate)+' · '+esc(payLab(payStatusOf(a))||'-')+'</div>'
@@ -2125,6 +2135,7 @@ $('#bkCal')&&$('#bkCal').addEventListener('click',function(e){var d=e.target.clo
 $('#bkPrev')&&$('#bkPrev').addEventListener('click',function(){bkMonth=new Date(bkMonth.getFullYear(),bkMonth.getMonth()-1,1);renderBkCal();});
 $('#bkNext')&&$('#bkNext').addEventListener('click',function(){bkMonth=new Date(bkMonth.getFullYear(),bkMonth.getMonth()+1,1);renderBkCal();});
 $('#bkToday')&&$('#bkToday').addEventListener('click',function(){bkMonth=new Date();renderBkCal();});
+$('#bkDayBody')&&$('#bkDayBody').addEventListener('click',function(e){var b=e.target.closest('[data-bkbr]');if(!b)return;BKBR=b.dataset.bkbr;openBkDay(b.dataset.bkds);});
 $('#bkDayClose')&&$('#bkDayClose').addEventListener('click',function(){$('#bkDay').style.display='none';});
 $('#bkDay')&&$('#bkDay').addEventListener('click',function(e){if(e.target.id==='bkDay')$('#bkDay').style.display='none';});
 function renderCal(){
