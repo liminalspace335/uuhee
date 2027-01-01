@@ -318,7 +318,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
           <div class="stat"><div class="l">오늘 접수</div><div class="v" id="st-today">0</div></div>
         </div>
         <div class="box"><h3>최근 접수</h3><div class="desc">최근 신청·문의 10건입니다.</div>
-          <table><thead><tr><th>유형</th><th>내용</th><th>이름</th><th>연락처</th><th>접수</th></tr></thead><tbody id="recentBody"></tbody></table></div>
+          <table><thead><tr><th>채널</th><th>유형</th><th>내용</th><th>이름</th><th>연락처</th><th>접수</th></tr></thead><tbody id="recentBody"></tbody></table></div>
       </div>
 
       <div class="panel" id="panel-list">
@@ -1292,7 +1292,7 @@ function renderOverview(){
   $('#st-all').textContent=apps.length+group.length;$('#st-apps').textContent=apps.length;$('#st-group').textContent=group.length;
   const today=new Date().toDateString();$('#st-today').textContent=[...apps,...group].filter(x=>x.ts&&new Date(x.ts).toDateString()===today).length;
   const rec=[...apps.map(a=>({...a,_t:'클래스'})),...group.map(g=>({...g,_t:'단체문의'}))].sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,10);
-  $('#recentBody').innerHTML=rec.length?rec.map(r=>`<tr><td>${r._t}</td><td>${esc(r.class||r.type||'')}</td><td>${esc(r.name||'')}</td><td>${esc(r.phone||'')}</td><td class="mono">${fmt(r.ts)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">접수된 내역이 없습니다.</td></tr>';
+  $('#recentBody').innerHTML=rec.length?rec.map(r=>`<tr><td>${esc(chShort(r.channel))}</td><td>${r._t}</td><td>${esc(r.class||r.type||'')}</td><td>${esc(r.name||'')}</td><td>${esc(r.phone||'')}</td><td class="mono">${fmt(r.ts)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">접수된 내역이 없습니다.</td></tr>';
 }
 var SUBTAB='class';
 var STLAB={1:'신청',2:'대기',3:'확정',4:'완료',5:'취소',6:'환불요청',7:'환불완료',8:'오류',9:'초과'};
