@@ -14,6 +14,9 @@ create table if not exists public.application_payments (
   src text,                                  -- auto: 결제상태에서 자동, balance: 옛 잔액결제에서 옮김, 비어 있으면 직원 입력
   created_at timestamptz not null default now()
 );
+-- 방법: 예약금 / 전액 / 잔액 / 추가(추가 구매 등)
+alter table public.application_payments add column if not exists purpose text
+  check (purpose in ('deposit', 'full', 'balance', 'extra'));
 create index if not exists application_payments_app on public.application_payments (application_id);
 alter table public.application_payments enable row level security;
 revoke all on public.application_payments from anon;
@@ -46,7 +49,8 @@ begin
   select * into f from uuhee_first_payment(new.pay_status, new.pay_method, new.deposit, new.estimate);
   if f.method is null or coalesce(f.amount, 0) <= 0 then return new; end if;
   if exists (select 1 from application_payments where application_id = new.id) then return new; end if;  -- 이미 적힌 게 있으면 손대지 않는다
-  insert into application_payments (application_id, kind, method, amount, src) values (new.id, 'pay', f.method, f.amount, 'auto');
+  insert into application_payments (application_id, kind, purpose, method, amount, src)
+  values (new.id, 'pay', case when new.pay_status = 'deposit_done' then 'deposit' else 'full' end, f.method, f.amount, 'auto');
   return new;
 end $$;
 revoke execute on function public.uuhee_auto_first_payment() from public, anon, authenticated;
@@ -56,15 +60,15 @@ create trigger uuhee_auto_first_payment after insert or update of pay_status on 
 
 -- ── 기존 건 옮기기 ───────────────────────────────────────────────
 -- 1) 이미 '완'인 건의 첫 줄
-insert into public.application_payments (application_id, kind, method, amount, paid_on, src)
-select a.id, 'pay', f.method, f.amount, (a.created_at at time zone 'Asia/Seoul')::date, 'auto'
+insert into public.application_payments (application_id, kind, purpose, method, amount, paid_on, src)
+select a.id, 'pay', case when a.pay_status = 'deposit_done' then 'deposit' else 'full' end, f.method, f.amount, (a.created_at at time zone 'Asia/Seoul')::date, 'auto'
   from public.applications a
   cross join lateral public.uuhee_first_payment(a.pay_status, a.pay_method, a.deposit, a.estimate) f
  where f.method is not null and f.amount > 0
    and not exists (select 1 from public.application_payments p where p.application_id = a.id);
 -- 2) 잔액결제방법에 적혀 있던 것 → 남은 금액만큼 한 줄 (날짜는 수업일)
-insert into public.application_payments (application_id, kind, method, amount, paid_on, src)
-select a.id, 'pay',
+insert into public.application_payments (application_id, kind, purpose, method, amount, paid_on, src)
+select a.id, 'pay', 'balance',
        case a.balance_method when 'transfer_done' then 'transfer' when 'card' then 'card' when 'cash' then 'cash' when 'store' then 'store' end,
        a.estimate - coalesce((select sum(p.amount) from public.application_payments p where p.application_id = a.id and p.kind = 'pay'), 0),
        case when a.sdate ~ '^\d{4}-\d{2}-\d{2}$' then a.sdate::date else (now() at time zone 'Asia/Seoul')::date end,
@@ -73,6 +77,12 @@ select a.id, 'pay',
  where a.balance_method in ('transfer_done', 'card', 'cash', 'store')
    and a.estimate - coalesce((select sum(p.amount) from public.application_payments p where p.application_id = a.id and p.kind = 'pay'), 0) > 0
    and not exists (select 1 from public.application_payments p where p.application_id = a.id and p.src = 'balance');
+
+-- 3) 방법 칸이 생기기 전에 만들어진 줄
+update public.application_payments p
+   set purpose = case when p.src = 'balance' then 'balance' when a.pay_status = 'deposit_done' then 'deposit' else 'full' end
+  from public.applications a
+ where a.id = p.application_id and p.purpose is null and p.src in ('auto', 'balance');
 
 notify pgrst, 'reload schema';
 select count(*) as 결제_내역_줄_수 from public.application_payments;
