@@ -137,6 +137,7 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .bk-row .t .nm{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .bk-row .tm{font-weight:700;font-size:14px}
+.bk-row.rc .t{grid-template-columns:74px 46px minmax(0,1fr) auto}.bk-row.rc .tm{font-size:12px;font-weight:600;white-space:nowrap}
 .bk-row .sub{font-size:12px;color:var(--ink-soft);margin-top:6px;line-height:1.7}
 .cal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .cal-top .mo{font-size:15px;font-weight:600}
@@ -217,6 +218,29 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
   .side nav a{padding:10px 14px;font-size:12px}
   .side .foot{padding:12px 16px}
   .topbar{padding:14px 16px}
+  /* 설정 표: 화면 폭에 억지로 맞추면 입력칸이 점처럼 찌그러지고 제목이 한 글자씩 줄바꿈된다 — 내용만큼 넓혀 옆으로 민다 */
+  .tbl-wrap>table:not(.subs){width:max-content;min-width:100%}
+  .tbl-wrap>table:not(.subs) th{white-space:nowrap}
+  .tbl-wrap>table:not(.subs) td input:not([type=checkbox]):not([type=file]),.tbl-wrap>table:not(.subs) td select{min-width:120px}
+  .tbl-wrap>table:not(.subs) td input[type=number]{min-width:70px}
+  /* 클래스설정 날짜별 시간대 — 한 시간대를 두 줄로: 윗줄 클래스, 아랫줄 시간·정원·신청·삭제 */
+  #schedEditor table,#schedEditor thead,#schedEditor tbody{display:block}
+  #schedEditor tr{display:grid;grid-template-columns:minmax(0,1fr) 52px 38px 34px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  #schedEditor th,#schedEditor td{border:0;padding:0;white-space:nowrap}
+  #schedEditor th:first-child,#schedEditor td:first-child{grid-column:1/-1;text-align:left}
+  #schedEditor td select,#schedEditor td input{width:100%;min-width:0;padding:8px 8px}
+  #schedEditor td input[type=time]{-webkit-appearance:none;appearance:none;background:#fff}
+  #schedEditor .row-tools .sp{display:none}
+  #schedEditor .row-tools .btn{flex:1 1 calc(50% - 4px)}
+  .cal .d{min-height:52px;padding:4px 3px}
+  .cal .d .tag{font-size:9px;white-space:nowrap;letter-spacing:-.04em;margin-top:3px;overflow:hidden}
+  .cal-top{gap:6px}.cal-top .mo{flex:1;text-align:center}
+  /* 알림·결제수단 카드는 한 줄에 하나 — 두세 칸이면 글이 잘게 끊기고 칸이 밖으로 넘친다 */
+  #panel-notify .stat-grid{grid-template-columns:1fr !important;gap:10px}
+  #paymentTogglesForm .stat-grid{grid-template-columns:1fr !important;gap:6px}
+  #paymentTogglesForm .stat{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px}
+  #paymentTogglesForm .stat .l{letter-spacing:0}
+  #paymentTogglesForm .stat .row-tools{margin-top:0 !important}
   #topRefresh{margin-left:auto;margin-right:14px;padding:7px 10px;font-size:12px}
   .topbar .co{display:none}                        /* 지점 안내문은 폭만 먹는다 */
   .box{padding:14px 12px}
@@ -354,7 +378,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
           <div class="stat"><div class="l">오늘 접수</div><div class="v" id="st-today">0</div></div>
         </div>
         <div class="box"><h3>최근 접수</h3><div class="desc">최근 신청·문의 10건입니다.</div>
-          <table><thead><tr><th>채널</th><th>유형</th><th>내용</th><th>이름</th><th>연락처</th><th>접수</th></tr></thead><tbody id="recentBody"></tbody></table></div>
+          <div id="recentBody"></div></div>
       </div>
 
       <div class="panel" id="panel-list">
@@ -1330,8 +1354,11 @@ let apps=Jarr('uuhee_apps'), group=Jarr('uuhee_group');
 function renderOverview(){
   $('#st-all').textContent=apps.length+group.length;$('#st-apps').textContent=apps.length;$('#st-group').textContent=group.length;
   const today=new Date().toDateString();$('#st-today').textContent=[...apps,...group].filter(x=>x.ts&&new Date(x.ts).toDateString()===today).length;
-  const rec=[...apps.map(a=>({...a,_t:'클래스'})),...group.map(g=>({...g,_t:'단체문의'}))].sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,10);
-  $('#recentBody').innerHTML=rec.length?rec.map(r=>`<tr><td>${esc(chShort(r.channel))}</td><td>${r._t}</td><td>${esc(r.class||r.type||'')}</td><td>${esc(r.name||'')}</td><td>${esc(r.phone||'')}</td><td class="mono">${fmt(r.ts)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">접수된 내역이 없습니다.</td></tr>';
+  // 최근 접수 — 예약달력 팝업과 같은 카드. 수정 권한이 있으면 눌러서 상세 창을 연다.
+  const rec=[...apps.map((a,i)=>({w:'apps',i:i,r:a})),...group.map((g,i)=>({w:'group',i:i,r:g}))].sort((a,b)=>(b.r.ts||0)-(a.r.ts||0)).slice(0,10),ed=can('list','update');
+  $('#recentBody').innerHTML=rec.length?rec.map(o=>{const r=o.r,ap=o.w==='apps',nm=ap?(r.name||'')+(r.people?' · '+r.people+'명':''):(r.company||r.name||'');
+    return '<div class="bk-row rc'+(ed?' ed':'')+'" data-w="'+o.w+'" data-i="'+o.i+'"><div class="t"><span class="tm">'+fmt(r.ts)+'</span><span class="ch" title="'+esc(r.channel||'')+'">'+esc(chShort(r.channel))+'</span><span class="nm" title="'+esc(nm)+'">'+esc(nm)+'</span>'+stBadge(r.status)+'</div>'
+      +'<div class="sub">'+(ap?[r.class,r.branch,[(r.date||'').slice(5),r.time].filter(Boolean).join(' ')].filter(Boolean).map(esc).join(' · '):['단체·기업',r.type,r.branch,(r.company&&r.name?r.name:'')].filter(Boolean).map(esc).join(' · '))+'<br>'+esc(r.phone||'')+'</div></div>';}).join(''):'<div class="empty">접수된 내역이 없습니다.</div>';
 }
 var SUBTAB='class';
 var STLAB={1:'신청',2:'대기',3:'확정',4:'완료',5:'취소',6:'환불요청',7:'환불완료',8:'오류',9:'초과'};
@@ -2188,6 +2215,7 @@ $('#bkPrev')&&$('#bkPrev').addEventListener('click',function(){bkMonth=new Date(
 $('#bkNext')&&$('#bkNext').addEventListener('click',function(){bkMonth=new Date(bkMonth.getFullYear(),bkMonth.getMonth()+1,1);renderBkCal();});
 $('#bkToday')&&$('#bkToday').addEventListener('click',function(){bkMonth=new Date();renderBkCal();});
 $('#bkDayTabs')&&$('#bkDayTabs').addEventListener('click',function(e){var b=e.target.closest('[data-bkbr]');if(!b)return;BKBR=b.dataset.bkbr;openBkDay(b.dataset.bkds);});
+$('#recentBody')&&$('#recentBody').addEventListener('click',function(e){var c=e.target.closest('.bk-row[data-w]');if(!c||!can('list','update'))return;openSubEdit(c.dataset.w,+c.dataset.i);});
 $('#bkDayBody')&&$('#bkDayBody').addEventListener('click',function(e){var c=e.target.closest('[data-ai]');if(!c||!can('list','update'))return;openSubEdit('apps',+c.dataset.ai);});
 // 상세 창은 신청관리 화면 안에 있어 다른 화면에선 안 보인다 — 맨 바깥으로 옮겨 예약달력에서도 쓴다.
 $('#subEdit')&&document.body.appendChild($('#subEdit'));
