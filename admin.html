@@ -132,7 +132,8 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 #bkDayBody{flex:1;min-height:0;overflow:auto}
 #subEdit{z-index:210}
 .bk-row.dim{opacity:.55}
-.bk-row .t{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:8px}
+.bk-row .t{display:grid;grid-template-columns:44px 46px minmax(0,1fr) auto;align-items:center;gap:8px}
+.bk-row .ch{font-size:11px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:1px 0;color:var(--ink-soft);white-space:nowrap;overflow:hidden}
 .bk-row .t .nm{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .bk-row .tm{font-weight:700;font-size:14px}
@@ -2155,7 +2156,7 @@ function openBkDay(ds){
   $('#bkDayBody').innerHTML=rows.map(function(a){
     var dim=([5,7,9].indexOf(+(a.status||1))>-1)?' dim':'';   // 취소·환불완료·초과는 흐리게
     return '<div class="bk-row'+dim+(ed?' ed" data-ai="'+apps.indexOf(a):'')+'">'
-      +'<div class="t"><span class="tm">'+esc(a.time||'-')+'</span>'
+      +'<div class="t"><span class="tm">'+esc(a.time||'-')+'</span><span class="ch" title="'+esc(a.channel||'')+'">'+esc(chShort(a.channel))+'</span>'
       +'<span class="nm" title="'+esc(a.name||'')+'">'+esc(a.name||'')+' · '+esc(a.people||'')+'명</span>'
       +stBadge(a.status)+'</div>'
       +'<div class="sub">'+esc(a.class||'')+' · '+esc(sizeLab(a.size))+'<br>'
