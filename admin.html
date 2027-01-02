@@ -1364,10 +1364,9 @@ function lastPayText(r,amt){if(r.payMethod==='free'&&paysOf(r).length<2)return '
 function contentText(w,r){return w==='apps'?(r.class||''):(r.type||'');}
 function detailText(w,r){if(w==='apps')return [r.branch,r.size,(r.date&&r.time)?(r.date+' '+r.time):(r.date||r.time||''),(r.people?r.people+'명':'')].filter(Boolean).join(' · ');return [r.branch,r.company,r.volume,r.msg].filter(Boolean).join(' · ');}
 function renderLists(){renderSubs();}
-function baseRows(){
-  if(SUBTAB==='class')return apps.map(function(a,i){return {w:'apps',i:i,row:a};});
-  if(SUBTAB==='group')return group.map(function(g,i){return {w:'group',i:i,row:g};});
-  return apps.map(function(a,i){return {w:'apps',i:i,row:a};}).concat(group.map(function(g,i){return {w:'group',i:i,row:g};})).sort(function(x,y){return (y.row.ts||0)-(x.row.ts||0);});
+function baseRows(){   // 어느 탭이든 신청일시가 최근인 것부터
+  var A=SUBTAB==='group'?[]:apps.map(function(a,i){return {w:'apps',i:i,row:a};}),G=SUBTAB==='class'?[]:group.map(function(g,i){return {w:'group',i:i,row:g};});
+  return A.concat(G).sort(function(x,y){return (y.row.ts||0)-(x.row.ts||0);});
 }
 var CHANNELS=['홈페이지','직접입력','솜씨당','스마트스토어','주말토리','탈잉','Klook','KKday','GetYourGuide','Viator','리뷰노트','포포몬','체험뷰','인플'];
 var CH_SHORT={'홈페이지':'HP','직접입력':'직접','스마트스토어':'스토어','주말토리':'주말','Klook':'KL','KKday':'KK','GetYourGuide':'GYG','Viator':'VT','리뷰노트':'리뷰'};  // 목록 칸이 좁아 3글자 넘는 건 줄여 쓴다
