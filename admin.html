@@ -250,7 +250,8 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .subs th,.subs td{white-space:nowrap;padding:8px 6px;overflow:hidden;text-overflow:ellipsis}
 .subs td.cmemo,.subs td.cdetail,.subs td.cell{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--ink-soft)}
 .subs td.cell{max-width:150px;color:var(--ink)}
-.subs th.cpay,.subs td.cpay{width:64px;min-width:64px;max-width:64px}   /* 최초·최종결제는 같은 폭, 긴 건 …으로 줄이고 마우스를 올리면 금액까지 보인다 */
+.subs th.cpay,.subs td.cpay{width:64px;min-width:64px;max-width:64px}
+#payTip{display:none;position:fixed;z-index:500;background:var(--dark);color:#f4f4f2;font-size:12px;line-height:1.7;padding:8px 12px;border-radius:6px;white-space:pre;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.25)}   /* 최초·최종결제는 같은 폭, 긴 건 …으로 줄이고 마우스를 올리면 금액까지 보인다 */
 .stt{padding:5px 6px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:12px;background:#fff;cursor:pointer}
 .memo{padding:6px 8px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:12px;min-width:130px}
 .pf-block{border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin:0 0 12px}
@@ -1360,6 +1361,13 @@ function paysOf(r){return (r.pays||[]).slice().sort(function(a,b){return (a.date
 function paidOf(r){return (r.pays||[]).reduce(function(t,p){return t+(p.kind==='refund'?-1:1)*(Number(p.amount)||0);},0);}
 function remainOf(r){if(!PAYS_OK)return balanceOf(r);if([5,7,9].indexOf(+r.status)>=0)return null;var est=Number(r.estimate||0)||0;return est?est-paidOf(r):null;}
 function payWord(p,amt){var m=PAYW[p.method]||p.method||'';if(!amt)return p.kind==='refund'?'환불':m;var pp=PAYP[p.purpose]?PAYP[p.purpose]+' ':'';return pp+(p.kind==='refund'?'환불('+m+') −':m+' ')+Number(p.amount||0).toLocaleString();}
+// 최초·최종결제 칸에 마우스를 올리면 뜨는 상세 — 한 줄에 한 건(날짜 · 방법 · 수단 · 금액 · 메모)
+function payTip(l){return l.map(function(p){return [(p.date||'').slice(5).replace('-','/'),payWord(p,true),p.memo||''].filter(Boolean).join(' · ');}).join('\n');}
+document.addEventListener('mouseover',function(e){var c=e.target.closest&&e.target.closest('td.cpay'),t=$('#payTip');
+  if(!t){t=document.createElement('div');t.id='payTip';document.body.appendChild(t);}
+  if(!c||!c.dataset.tip){t.style.display='none';return;}
+  t.textContent=c.dataset.tip;t.style.display='block';var b=c.getBoundingClientRect();
+  t.style.left=Math.max(8,Math.min(b.left,innerWidth-t.offsetWidth-8))+'px';t.style.top=(b.bottom+t.offsetHeight+8>innerHeight?b.top-t.offsetHeight-4:b.bottom+4)+'px';});
 function firstPayText(r,amt){var l=paysOf(r);return l.length?payWord(l[0],amt):(r.payMethod==='free'?'무료':'');}
 function lastPayText(r,amt){if(r.payMethod==='free'&&paysOf(r).length<2)return '0원';return paysOf(r).slice(1).map(function(p){return payWord(p,amt);}).join(' + ');}
 function contentText(w,r){return w==='apps'?(r.class||''):(r.type||'');}
@@ -1415,7 +1423,7 @@ function renderSubs(){
     rowf=function(r){return '<td>'+esc(r.type||'')+'</td><td>'+esc(r.branch||'')+'</td><td>'+esc(r.company||'')+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(r.volume||'-')+'</td><td class="cdetail">'+esc(r.msg||'')+'</td>';};
   } else if(SUBTAB==='class'){
     head='<th style="width:100px">희망일</th><th style="width:62px">시간</th><th style="width:84px">이름</th><th style="width:84px">입금자명</th><th style="width:124px">연락처</th><th style="width:96px">지점</th><th style="width:150px">클래스</th><th style="width:104px">용량</th><th style="width:52px">인원</th><th style="width:104px">결제방법</th><th style="width:88px">결제금액</th><th style="width:80px">예약금</th><th style="width:80px">남은금액</th><th style="width:88px">결제상태</th><th class="cpay">최초결제</th><th class="cpay">최종결제</th>';
-    rowf=function(r){return '<td>'+esc(r.date||'')+'</td><td>'+esc(r.time||'')+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.depositor||'-')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(r.branch||'')+'</td><td class="cell">'+esc(r.class||'')+'</td><td>'+esc(sizeLab(r.size))+'</td><td>'+esc(r.people||'')+'</td><td>'+esc(payMethodLab(r.payMethod)||'-')+'</td><td class="mono">'+won(r.estimate)+'</td><td class="mono">'+won(depositOf(r))+'</td><td class="mono">'+won(remainOf(r))+'</td><td>'+esc(payLab(payStatusOf(r))||'-')+'</td><td class="cpay" title="'+esc(firstPayText(r,true))+'">'+esc(firstPayText(r)||'-')+'</td><td class="cpay" title="'+esc(lastPayText(r,true))+'">'+esc(lastPayText(r)||'-')+'</td>';};
+    rowf=function(r){return '<td>'+esc(r.date||'')+'</td><td>'+esc(r.time||'')+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.depositor||'-')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(r.branch||'')+'</td><td class="cell">'+esc(r.class||'')+'</td><td>'+esc(sizeLab(r.size))+'</td><td>'+esc(r.people||'')+'</td><td>'+esc(payMethodLab(r.payMethod)||'-')+'</td><td class="mono">'+won(r.estimate)+'</td><td class="mono">'+won(depositOf(r))+'</td><td class="mono">'+won(remainOf(r))+'</td><td>'+esc(payLab(payStatusOf(r))||'-')+'</td><td class="cpay" data-tip="'+esc(payTip(paysOf(r).slice(0,1)))+'">'+esc(firstPayText(r)||'-')+'</td><td class="cpay" data-tip="'+esc(payTip(paysOf(r).slice(1)))+'">'+esc(lastPayText(r)||'-')+'</td>';};
   } else {
     head='<th style="width:84px">구분</th><th style="width:84px">이름</th><th style="width:124px">연락처</th><th style="width:240px">내용</th><th style="width:240px">상세</th>';
     rowf=function(r,w){return '<td>'+(w==='apps'?'클래스':'단체·기업')+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(contentText(w,r))+'</td><td class="cdetail">'+esc(detailText(w,r))+'</td>';};
