@@ -190,15 +190,20 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
   .btn[data-ico],.del[data-ico]{font-size:0;min-width:36px;padding:8px 9px;border-color:transparent;background:none}
   .btn[data-ico]::before,.del[data-ico]::before{content:attr(data-ico);font-size:15px;line-height:1.2;display:block}
   #csvApps,#csvGroup{display:none}
-  .sub-cards{grid-template-columns:repeat(3,1fr);gap:6px}
+  .sub-cards{grid-template-columns:repeat(5,1fr);gap:4px;margin:4px 0 10px}   /* 9개를 두 줄로 */
   /* 툴바는 옆으로 밀지 말고 접어서 보여준다 */
   .sub-toolbar{flex-wrap:wrap;overflow:visible;gap:6px}
   .sub-toolbar #subSearch{flex:1 1 100%;min-width:0}
   .sub-toolbar select,.sub-toolbar input,.sub-toolbar .msel{flex:1 1 calc(50% - 3px);min-width:0}
   .sub-toolbar .msel-b{width:100%;text-align:left;font-size:14px;padding:9px 10px}
   .sub-toolbar #subCount{flex:1 1 100%;text-align:right;font-size:11px}
-  .scard{padding:7px 8px}
-  .scard .l{font-size:10px}.scard .v{font-size:16px}
+  .scard{padding:4px 2px;text-align:center;border-radius:4px}
+  .scard .l{font-size:10px;white-space:nowrap;letter-spacing:-.03em}.scard .v{font-size:14px;margin-top:0;line-height:1.3}
+  /* 소개 숫자 카드도 한 줄에 4개, 작게 (알림 관리의 2칸짜리 stat-grid는 그대로) */
+  .stat-grid:not([style]){grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:14px}
+  .stat-grid:not([style]) .stat{padding:6px 4px;text-align:center}
+  .stat-grid:not([style]) .stat .l{font-size:10px;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat-grid:not([style]) .stat .v{font-size:16px;margin-top:2px}
   .bkcal .d{min-height:58px;padding:4px 2px}
   .bkcal .cnt{font-size:10px}.bkcal .cnt .pp{display:none}
   .bkcal .d .n{font-size:11px}
