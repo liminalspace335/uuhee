@@ -251,6 +251,9 @@ td .del{color:var(--warn);background:none;border:0;font-size:12px;text-decoratio
 .subs td.cmemo,.subs td.cdetail,.subs td.cell{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--ink-soft)}
 .subs td.cell{max-width:150px;color:var(--ink)}
 .subs th.cpay,.subs td.cpay{width:64px;min-width:64px;max-width:64px}
+/* 체크한 행은 줄 전체에 음영 — 모바일에서 가로로 밀어 체크 칸이 안 보여도 어느 줄인지 알 수 있게 */
+.subs tr:has(.subck:checked) td{background:#e9d9bd}
+.subs tr:has(.subck:checked) td:first-child{box-shadow:inset 3px 0 0 var(--brass)}
 #payTip{display:none;position:fixed;z-index:500;background:var(--dark);color:#f4f4f2;font-size:12px;line-height:1.7;padding:8px 12px;border-radius:6px;white-space:pre;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.25)}   /* 최초·최종결제는 같은 폭, 긴 건 …으로 줄이고 마우스를 올리면 금액까지 보인다 */
 .stt{padding:5px 6px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:12px;background:#fff;cursor:pointer}
 .memo{padding:6px 8px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:12px;min-width:130px}
